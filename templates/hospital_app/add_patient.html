@@ -1,0 +1,22 @@
+{% extends 'hospital_app/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-8">Add New Patient</h1>
+
+<div class="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
+    <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <div class="flex items-center justify-between">
+            <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline" type="submit">
+                Add Patient
+            </button>
+            <a class="inline-block align-baseline font-bold text-sm text-blue-600 hover:text-blue-800" href="{% url 'receptionist_dashboard' %}">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

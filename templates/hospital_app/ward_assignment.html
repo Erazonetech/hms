@@ -1,0 +1,10 @@
+{% extends 'hospital_app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container mx-auto mt-20 px-4 pb-20">
+    <h1 class="text-3xl font-bold mb-8">{% trans "Ward Assignment" %}</h1>
+    <p>{% trans "Patient" %}: {{ patient.first_name }} {{ patient.last_name }}</p>
+    <p>{% trans "Assigned Ward" %}: {{ patient.assigned_ward }}</p>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'hospital_app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container mx-auto mt-20 px-4 pb-20">
+    <h1 class="text-3xl font-bold mb-8">{% trans "Patient Registration" %}</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="mb-4">
+            <label for="payment_method" class="block text-gray-700">{% trans "Payment Method" %}</label>
+            <select name="payment_method" id="payment_method" class="w-full p-2 border rounded">
+                <option value="cash">{% trans "Cash" %}</option>
+                <option value="credit">{% trans "Credit" %}</option>
+            </select>
+        </div>
+        <div id="credit_organization" class="mb-4 hidden">
+            <label for="credit_organization" class="block text-gray-700">{% trans "Credit Organization" %}</label>
+            <input type="text" name="credit_organization" class="w-full p-2 border rounded">
+        </div>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+            {% trans "Register Patient" %}
+        </button>
+    </form>
+</div>
+<script>
+    document.getElementById('payment_method').addEventListener('change', function() {
+        const creditOrgDiv = document.getElementById('credit_organization');
+        if (this.value === 'credit') {
+            creditOrgDiv.classList.remove('hidden');
+        } else {
+            creditOrgDiv.classList.add('hidden');
+        }
+    });
+</script>
+{% endblock %}

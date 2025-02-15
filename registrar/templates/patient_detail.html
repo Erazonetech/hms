@@ -1,0 +1,65 @@
+{% extends 'hospital_app/base.html' %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-8">Patient Dashboard: {{ patient.first_name }} {{ patient.last_name }}</h1>
+{% load custom_tags %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="bg-white shadow-md rounded px-8 pt-6 pb-8">
+        <h2 class="text-xl font-bold mb-4">Patient Information</h2>
+        <p><strong>Full Name:</strong> {{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }}</p>
+        <p><strong>Address:</strong> {{ patient.address }}</p>
+        <p><strong>Phone:</strong> {{ patient.phone }}</p>
+        <p><strong>Gender:</strong> {{ patient.gender }}</p>
+        <p><strong>Age:</strong> {{ patient.dob|calculate_age }}</p>
+        <p><strong>Date of Birth:</strong> {{ patient.dob }}</p>
+    </div>
+
+    <div class="bg-white shadow-md rounded px-8 pt-6 pb-8">
+        <h2 class="text-xl font-bold mb-4">Latest Vital Information</h2>
+        {% if triage_info %}
+            <p><strong>Weight:</strong> {{ triage_info.weight }} kg</p>
+            <p><strong>Height:</strong> {{ triage_info.height }} cm</p>
+            <p><strong>Blood Pressure:</strong> {{ triage_info.blood_pressure }}</p>
+            <p><strong>Temperature:</strong> {{ triage_info.temperature }} °C</p>
+            <p><strong>Notes:</strong> {{ triage_info.notes }}</p>
+        {% else %}
+            <p>No triage information available.</p>
+        {% endif %}
+    </div>
+
+    <div class="bg-white shadow-md rounded px-8 pt-6 pb-8">
+        <h2 class="text-xl font-bold mb-4">Appointments</h2>
+        {% if appointments %}
+            <ul>
+            {% for appointment in appointments %}
+                <li>{{ appointment.date_time|date:"M d, Y H:i" }} - Dr. {{ appointment.doctor.first_name }}</li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <p>No appointments scheduled.</p>
+        {% endif %}
+    </div>
+    </div>
+
+    
+
+<div class="bg-white p-4 rounded-lg shadow mt-6">
+    <h2 class="text-xl font-bold mb-4">History</h2>
+    {% if appointments %}
+        <table>
+            <thead>
+                <tr>
+                    <td>Visited on</td>
+                    <td>Diagnosis</td>
+                    <td>Tests</td>
+                    <td>Recommendation</td>
+                    <td>Seen By</td>
+                </tr>
+            </thead>
+        </table>
+        {% else %}
+            <p>No History Found.</p>
+        {% endif %}
+    </div>
+{% endblock %}
+

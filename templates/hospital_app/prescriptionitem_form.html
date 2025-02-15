@@ -1,0 +1,17 @@
+{% extends 'hospital_app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container mx-auto mt-20 px-4 pb-20">
+    <h1 class="text-3xl font-bold mb-8">
+        {% if object %}{% trans "Edit Prescription Item" %}{% else %}{% trans "Add Prescription Item" %}{% endif %}
+    </h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+            {% if object %}{% trans "Update" %}{% else %}{% trans "Add" %}{% endif %}
+        </button>
+    </form>
+</div>
+{% endblock %}

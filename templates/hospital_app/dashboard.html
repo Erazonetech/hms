@@ -1,0 +1,77 @@
+{% extends 'hospital_app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container mx-auto mt-20 px-4 pb-20">
+    <h1 class="text-3xl font-bold mb-8">{% trans "Dashboard" %}</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- Role-Specific Dashboard Card -->
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">{{ section_title }}</h2>
+            {% if staff.role == 'doctor' and staff.department == 'opd' %}
+                <ul>
+                    {% for appointment in appointments|slice:":5" %}
+                        <li class="mb-2">
+                            {{ appointment.patient }} - {{ appointment.date_time|date:"M d, Y H:i" }}
+                        </li>
+                    {% empty %}
+                        <li>{% trans "No upcoming appointments" %}</li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'appointment_list' %}" class="text-blue-600 hover:underline mt-4 inline-block">{% trans "View all" %}</a>
+            {% elif staff.role == 'registrar' %}
+                <h3 class="font-semibold mb-2">{% trans "Recent Patients" %}</h3>
+                <ul>
+                    {% for patient in patients|slice:":5" %}
+                        <li class="mb-2">{{ patient.first_name }} {{ patient.last_name }}</li>
+                    {% empty %}
+                        <li>{% trans "No patients" %}</li>
+                    {% endfor %}
+                </ul>
+                <h3 class="font-semibold mb-2 mt-4">{% trans "Upcoming Appointments" %}</h3>
+                <ul>
+                    {% for appointment in appointments|slice:":5" %}
+                        <li class="mb-2">
+                            {{ appointment.patient }} - {{ appointment.date_time|date:"M d, Y H:i" }}
+                        </li>
+                    {% empty %}
+                        <li>{% trans "No upcoming appointments" %}</li>
+                    {% endfor %}
+                </ul>
+            {% elif staff.role == 'admin' %}
+                <h3 class="font-semibold mb-2">{% trans "Pending Bills" %}</h3>
+                <ul>
+                    {% for bill in bills|slice:":5" %}
+                        <li class="mb-2">{{ bill.patient }} - ${{ bill.amount }}</li>
+                    {% empty %}
+                        <li>{% trans "No pending bills" %}</li>
+                    {% endfor %}
+                </ul>
+                <h3 class="font-semibold mb-2 mt-4">{% trans "Total Revenue" %}</h3>
+                <p class="text-2xl font-bold">${{ total_revenue }}</p>
+            {% endif %}
+        </div>
+
+        <!-- Notifications Card -->
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">{% trans "Recent Notifications" %}</h2>
+            <ul>
+                {% for notification in notifications %}
+                    <li class="mb-2">{{ notification.message }}</li>
+                {% empty %}
+                    <li>{% trans "No new notifications" %}</li>
+                {% endfor %}
+            </ul>
+            <a href="{% url 'notifications' %}" class="text-blue-600 hover:underline mt-4 inline-block">{% trans "View all" %}</a>
+        </div>
+    </div>
+
+    <!-- Admin-Specific Report Generation Button -->
+    {% if staff.role == 'admin' %}
+    <div class="mt-8">
+        <a href="{% url 'generate_report' %}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">{% trans "Generate Report" %}</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

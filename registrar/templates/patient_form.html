@@ -1,0 +1,82 @@
+{% extends 'hospital_app/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto bg-white shadow-lg rounded-lg p-6 mt-10">
+    <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+        {% if patient %}Edit Patient{% else %}Register New Patient{% endif %}
+    </h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <!-- Patient Information -->
+        <h3 class="text-xl font-semibold text-gray-700 mb-2">Patient Information</h3>
+        <div class="grid grid-cols-3 gap-4">
+            <div class="col-span-1">
+                <label class="block text-gray-700">First Name</label>
+                {{ patient_form.first_name }}
+            </div>
+            <div class="col-span-1">
+                <label class="block text-gray-700">Middle Name</label>
+                {{ patient_form.middle_name }}
+            </div>
+            <div class="col-span-1">
+                <label class="block text-gray-700">Last Name</label>
+                {{ patient_form.last_name }}
+            </div>
+            <div class="col-span-1">
+                <label class="block text-gray-700">Date of Birth</label>
+                {{ patient_form.dob }}
+            </div>
+            <div class="col-span-1">
+                <label class="block text-gray-700">Gender</label>
+                {{ patient_form.gender }}
+            </div>
+            <div class="col-span-1">
+                <label class="block text-gray-700">Phone</label>
+                {{ patient_form.phone }}
+            </div>
+            <div class="col-span-1">
+                <label class="block text-gray-700">National ID</label>
+                {{ patient_form.national_id }}
+            </div>
+        </div>
+
+        <!-- Address Information -->
+        <div class="bg-gray-100 p-4 rounded-lg mt-6 shadow-md">
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">Address Information</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="col-span-1">
+                    <label class="block text-gray-700">Region</label>
+                    {{ address_form.region }}
+                </div>
+                <div class="col-span-1">
+                    <label class="block text-gray-700">Zone</label>
+                    {{ address_form.zone }}
+                </div>
+                <div class="col-span-1">
+                    <label class="block text-gray-700">Woreda</label>
+                    {{ address_form.woreda }}
+                </div>
+                <div class="col-span-1">
+                    <label class="block text-gray-700">Kebele</label>
+                    {{ address_form.kebele }}
+                </div>
+                <div class="col-span-1">
+                    <label class="block text-gray-700">Ketena</label>
+                    {{ address_form.ketena }}
+                </div>
+                <div class="col-span-1">
+                    <label class="block text-gray-700">House No</label>
+                    {{ address_form.house_no }}
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg mt-4">
+            {% if patient %}Update Patient{% else %}Register Patient{% endif %}
+        </button>
+    </form>
+</div>
+{% endblock %}

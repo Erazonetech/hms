@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mx-auto mt-20 px-4 pb-20">
+    <h1 class="text-3xl font-bold mb-8">Triage for {{ patient.full_name }}</h1>
+    
+    <div class="bg-white p-6 rounded-lg shadow">
+        <form method="post">
+            {% csrf_token %}
+            
+            <!-- Patient Info (Read-only) -->
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div>
+                    <label class="block text-gray-700">Patient ID</label>
+                    <input type="text" value="{{ patient.id }}" class="w-full p-2 bg-gray-100 rounded" readonly>
+                </div>
+                <div>
+                    <label class="block text-gray-700">Date of Birth</label>
+                    <input type="text" value="{{ patient.date_of_birth|date:'Y-m-d' }}" 
+                           class="w-full p-2 bg-gray-100 rounded" readonly>
+                </div>
+            </div>
+
+            <!-- Triage Form -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h2 class="text-xl font-semibold mb-4">Triage Assessment</h2>
+                    {{ triage_form.as_p }}
+                </div>
+                
+                <div>
+                    <h2 class="text-xl font-semibold mb-4">Vital Signs</h2>
+                    {{ triage_info_form.as_p }}
+                </div>
+            </div>
+
+            <button type="submit" 
+                    class="mt-6 bg-green-600 text-white px-6 py-3 rounded hover:bg-green-700">
+                Complete Triage
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

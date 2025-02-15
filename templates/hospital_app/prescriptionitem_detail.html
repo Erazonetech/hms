@@ -1,0 +1,17 @@
+{% extends 'hospital_app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container mx-auto mt-20 px-4 pb-20">
+    <h1 class="text-3xl font-bold mb-8">{% trans "Prescription Item Details" %}</h1>
+    <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-semibold mb-2">{% trans "Medication" %}: {{ prescription_item.medication }}</h2>
+        <p class="text-gray-600">{% trans "Dosage" %}: {{ prescription_item.dosage }}</p>
+        <p class="text-gray-600">{% trans "Frequency" %}: {{ prescription_item.frequency }}</p>
+        <p class="text-gray-600">{% trans "Duration" %}: {{ prescription_item.duration }}</p>
+        <a href="{% url 'prescriptionitem_edit' prescription_item.pk %}" class="text-blue-600 hover:underline mt-4 inline-block">
+            {% trans "Edit" %}
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'hospital_app/base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto p-6">
+    <h1 class="text-2xl font-bold text-gray-700">Triage Nurse Dashboard Sis/Mr {{ user.last_name}}</h1>
+
+    <div class="bg-white p-4 rounded-lg shadow mt-6">
+        <h2 class="text-lg font-semibold">Patients Awaiting Triage</h2>
+
+        {% if queued_patients %}
+        <table class="w-full mt-3 border-collapse border border-gray-300">
+            <thead>
+                <tr class="bg-gray-100">
+                    <th class="border p-2">fisrt name</th>
+                    <th class="border p-2">middle name</th>
+                    <th class="border p-2">last name</th>
+                    <th class="border p-2">Status</th>
+                    <th class="border p-2">actions</th>
+                </tr>
+            </thead>
+                {% for triage in queued_patients %}
+                <tr class="text-center">
+                    <td class="border p-2">{{ triage.visit.patient.first_name }}</td>
+                    <td class="border p-2">{{ triage.visit.patient.middle_name }}</td>
+                    <td class="border p-2">{{ triage.visit.patient.last_name }}</td>
+                    <td class="border p-2">{{ triage.status }}</td>
+                    <td class="border p-2">
+                        <a href="{% url 'fill_triage' triage.id %}" class="bg-blue-500 text-white px-3 py-1 rounded">Fill Triage</a>
+                    </td>
+                </tr>
+                {% endfor %}
+        </table>
+        {% else %}
+            <p class="text-gray-500 mt-3">No patients waiting for triage.</p>
+        {% endif %}
+
+        <br />
+        <h2 class="text-lg font-semibold">Patients Awaiting for Ward Assignment</h2>
+        {% if patients_to_ward %}
+        <table class="w-full mt-3 border-collapse border border-gray-300">
+            <thead>
+                <tr class="bg-gray-100">
+                    <th class="border p-2">fisrt name</th>
+                    <th class="border p-2">middle name</th>
+                    <th class="border p-2">last name</th>
+                    <th class="border p-2">actions</th>
+                </tr>
+            </thead>
+                {% for triage in patients_to_ward %}
+                <tr class="text-center">
+                    <td class="border p-2">{{ triage.visit.patient.first_name }}</td>
+                    <td class="border p-2">{{ triage.visit.patient.middle_name }}</td>
+                    <td class="border p-2">{{ triage.visit.patient.last_name }}</td>
+                    <td class="border p-2">
+                        <a href="{% url 'assign_to_ward' triage.visit.id %}" class="bg-blue-500 text-white px-3 py-1 rounded">Assign to Ward</a>
+                    </td>
+                </tr>
+                {% endfor %}
+        </table>
+        {% else %}
+            <p class="text-gray-500 mt-3">No patients waiting.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

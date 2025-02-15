@@ -1,0 +1,24 @@
+{% extends 'hospital_app/base.html' %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-8">Doctor Dashboard: Dr. {{ staff.last_name }}</h1>
+
+<div class="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
+    <h2 class="text-xl font-bold mb-4">Upcoming Appointments</h2>
+    {% if appointments %}
+        <ul>
+        {% for appointment in appointments %}
+            <li class="mb-2">
+                {{ appointment.date_time|date:"M d, Y H:i" }} - {{ appointment.patient.first_name }} {{ appointment.patient.last_name }}
+                <a href="{% url 'patient_dashboard' appointment.patient.id %}" class="ml-4 text-orange-600 hover:text-blue-900">View</a>
+                <a href="{% url 'prescribe' appointment.patient.id %}" class="ml-4 text-blue-600 hover:text-blue-800">Prescribe</a>
+                <a href="{% url 'order_test' appointment.patient.id %}" class="ml-4 text-green-600 hover:text-green-800">Order Test</a>
+            </li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>No upcoming appointments.</p>
+    {% endif %}
+</div>
+{% endblock %}
+

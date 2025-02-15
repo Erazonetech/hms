@@ -1,0 +1,17 @@
+{% extends 'hospital_app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container mx-auto mt-20 px-4 pb-20">
+    <h1 class="text-3xl font-bold mb-8">{% trans "Cashier Payment" %}</h1>
+    <p>{% trans "Patient" %}: {{ patient.first_name }} {{ patient.last_name }}</p>
+    <p>{% trans "Payment Amount" %}: ${{ payment.amount }}</p>
+    <p>{% trans "Payment Method" %}: {{ payment.get_payment_method_display }}</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+            {% trans "Verify Payment" %}
+        </button>
+    </form>
+</div>
+{% endblock %}
