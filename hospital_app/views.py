@@ -1,21 +1,61 @@
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
+
+from hospital_app.models import LabResult, LabResultItem, LabTestRequest, LabTestResult, SystemExamination, TriageRecord, Visit
 from .helper import calculate_bmi
-from .models import SystemExamination, Visit, TriageRecord
-from .forms import SystemExamForm, TriageForm, VisitForm
+from .forms import SystemExamForm, TriageForm, VisitForm, LabTestRequestForm
 from django.contrib import messages
+from registrar.models import Patient
+from django.utils.timezone import now
+from datetime import timedelta
 
 @login_required
 def doctor_dashboard(request):
     # add vital sign data suggesions
-    visits = Visit.objects.filter(is_active = False, status = 'ward_transfer', assigned_ward=request.user.department).distinct()
-    return render(request, 'doctor_dashboard.html', {'visits': visits})
+    yesterday = now().date() - timedelta(days=1)
+    today = now().date()
+    appointments = Visit.objects.filter(
+        is_active = True, 
+        next_appointment_date=today, 
+        assigned_ward=request.user.department
+    )
+    visits = Visit.objects.filter(
+        is_active = True, 
+        status = 'ward_transfer', 
+        assigned_ward=request.user.department
+    ).order_by('-visit_date')
+    return render(request, 'doctor_dashboard.html', {'visits': visits, 'appointments': appointments })
+
+
+@login_required
+def doctor_detail(request, patient_id, visit_id):
+    #filter with date to confirm accuracy
+    patient = get_object_or_404(Patient, id=patient_id)
+    visit = get_object_or_404(Visit, id=visit_id)
+    visits = Visit.objects.filter(patient=patient, is_active=False).order_by("-visit_date")
+    lab_results = LabTestResult.objects.filter(lab_request__visit=visit).order_by("-performed_at")
+    vitals = TriageRecord.objects.filter(visit=visit).order_by("-created_at")
+    form = VisitForm(instance=visit)
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Diagnosis details Updated.")
+
+    return render(request, "doctor_detail_view.html", {
+        "patient": patient,
+        "visits": visits,
+        'visit_id': visit.id,
+        "lab_results": lab_results,
+        "vitals": vitals,
+        'form': form
+    })
+
 @login_required
 def update_visit_by_doctor(request, visit_id):
     visit = get_object_or_404(Visit, pk=visit_id)
     form = VisitForm(instance=visit)
     if request.method == 'POST':
-        if form.is_valid:
+        if form.is_valid():
             form.save()
             messages.success(request, "Visit details Updated.")
             redirect('doctor_dashboard')
@@ -32,10 +72,8 @@ def add_system_exam(request, visit_id):
         system_exam = SystemExamination.objects.create(visit=visit)
         form = SystemExamForm(instance=system_exam)
     if request.method == 'POST':
-        if form.is_valid:
-            sys_exam = form.save(commit=False)
-            sys_exam.visit = visit
-            sys_exam.save()
+        if form.is_valid():
+            form.save()
             messages.success(request, "System Exam details Updated.")
             redirect('doctor_dashboard')
     return render(request, 'system_exam_form.html', {'form': form})
@@ -93,3 +131,109 @@ def assign_to_ward(request, visit_id):
 
 
 
+
+@login_required
+def add_lab_test_request(request, visit_id):
+    visit = get_object_or_404(Visit, id=visit_id)
+    if request.method == "POST":
+        form = LabTestRequestForm(request.POST or None)
+        if form.is_valid():
+            lab_test_request = form.save(commit=False)
+            lab_test_request.visit = visit  # Assign the visit to the lab test request
+            lab_test_request.requested_by = request.user
+            lab_test_request.save()  # Save the lab test request instance
+
+            # Associate selected tests with the lab test request
+            lab_test_request.tests.set(form.cleaned_data['tests'])
+            # add payment for the tests needed
+            messages.success(request, "Lab tests have been requested successfully!")
+            return redirect('doctor_dashboard')  # Redirect to a success page or another view
+
+        else:
+            
+            # Optionally, show the errors in the form by adding them to the response context
+            return render(request, 'add_lab_request.html', {'form': form, 'visit': visit})
+    else:
+        form = LabTestRequestForm(initial={'visit': visit})
+    return render(request, 'add_lab_request.html', {'form': form, 'visit': visit})
+
+
+
+@login_required
+def submit_lab_results(request, test_id):
+    lab_request = get_object_or_404(LabTestRequest, id=test_id)
+    
+    # Ensure a result entry exists
+    lab_result, created = LabResult.objects.get_or_create(lab_request=lab_request)
+
+    if request.method == "POST":
+        # Process each test result dynamically
+        for test in lab_request.tests.all():
+            parameters = test.parameters.all()  # Get expected result fields
+            
+            # Store result data
+            result_data = {}
+            for param in parameters:
+                value = request.POST.get(f"test_{test.id}_param_{param.id}")
+                if value:
+                    result_data[param.name] = value  # Store as key-value
+
+            # Save results dynamically
+            LabResultItem.objects.update_or_create(
+                lab_result=lab_result,
+                test=test,
+                defaults={"result_data": result_data}
+            )
+
+        # Finalize result
+        lab_result.reviewed_by = request.user
+        lab_result.reviewed_at = now()
+        lab_result.is_finalized = True
+        lab_result.save()
+
+        lab_request.status = "completed"
+        lab_request.save()
+
+        messages.success(request, "Lab results submitted successfully.")
+        return redirect("lab_dashboard")
+
+    return render(request, "submit_lab_result.html", {"lab_request": lab_request})
+
+
+
+@login_required
+def pending_lab_requests(request):
+    """Display all pending lab test requests for the lab technician."""
+    pending_tests = LabTestRequest.objects.filter(status="requested").select_related('visit__patient')
+
+    return render(request, "pending_lab_requests.html", {"pending_tests": pending_tests})
+
+@login_required
+def review_lab_results(request, visit_id):
+    visit = get_object_or_404(Visit, id=visit_id)
+    
+    # Fetch the latest lab test request for this visit
+    lab_request = LabTestRequest.objects.filter(visit=visit).order_by('-requested_at').first()
+    
+    # Get all associated test results
+    lab_results = LabResult.objects.filter(lab_request=lab_request).first()
+    
+    result_item = LabResultItem.objects.filter(lab_result=lab_results)
+    processed_results = []
+    for result in result_item:
+        try:
+            test_data = result.result_data  # Assuming this is a JSON field
+            processed_results.append({
+                "test_name": result.test.name,
+                "parameters": test_data  # This is a list of dicts [{"name": "Hemoglobin", "value": "13.5", "unit": "g/dL", "normal_range": "12-16"}]
+            })
+        except Exception as e:
+            print(f"Error parsing results for {result.test.name}: {e}")
+
+    context = {
+        "visit": visit,
+        "lab_request": lab_request,
+        "processed_results": processed_results,
+    }
+   
+    return render(request, "review_lab_results.html", context)

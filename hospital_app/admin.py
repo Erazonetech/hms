@@ -1,5 +1,12 @@
 from django.contrib import admin
-from .models import TriageRecord, Visit
+from .models import TriageRecord, Visit, LabTestCategory, LabTest, LabTestRequest, LabTestParameter, LabResult, LabResultItem
+
+admin.site.register(LabTestParameter)
+admin.site.register(LabTestCategory)
+admin.site.register(LabTest)
+admin.site.register(LabTestRequest)
+admin.site.register(LabResult)
+admin.site.register(LabResultItem)
 
 @admin.register(Visit)
 class VisitAdmin(admin.ModelAdmin):

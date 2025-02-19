@@ -21,12 +21,14 @@ def dashboard(request):
 	staff = request.user
 	if staff.role == 'receptionist':
 		return redirect('receptionist_dashboard')
-	elif staff.role == 'nurse':
+	elif staff.role == 'nurse' :
 		return redirect('triage')
 	elif staff.role == 'doctor':
 		return redirect('doctor_dashboard')
 	elif staff.role == 'cashier':
 		return redirect('cashier_dashboard')
+	elif staff.role == 'lab_technician':
+		return redirect('lab_dashboard')
 
 @login_required
 def change_language(request):

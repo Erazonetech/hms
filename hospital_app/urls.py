@@ -1,16 +1,18 @@
 from django.urls import path
 from . import views
-# urls.py
-from django.urls import path
-
 
 urlpatterns = [
     # Prescription URLs
    path('triage/', views.triage_dashboard, name='triage'),
    path('doctor/', views.doctor_dashboard, name='doctor_dashboard'),
+   path('doctor_detail/<int:patient_id>/<int:visit_id>', views.doctor_detail, name='doctor_detail'),
+   path('add_lab_request/<int:visit_id>', views.add_lab_test_request, name='add_lab_request'),
    path('update_visit/<int:visit_id>', views.update_visit_by_doctor, name='update_visit'),
    path('fill_triage/<int:triage_id>', views.fill_triage, name='fill_triage'),
    path('add_system_exam/<int:visit_id>', views.add_system_exam, name='add_system_exam'),
-   path('assign_to_ward/<int:visit_id>', views.assign_to_ward, name='assign_to_ward')
+   path('assign_to_ward/<int:visit_id>', views.assign_to_ward, name='assign_to_ward'),
+   path('lab_technician/', views.pending_lab_requests, name='lab_dashboard'),
+   path('submit_lab_result/<int:test_id>', views.submit_lab_results, name='submit_lab_result'),
+   path('review_lab_results/<int:visit_id>', views.review_lab_results, name='review_lab_results'),
 ]
 

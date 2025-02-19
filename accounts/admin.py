@@ -5,7 +5,7 @@ from .models import  Staff, Notification
 @admin.register(Staff)
 class StaffAdmin(admin.ModelAdmin):
     list_display = ('username', 'role', 'department')
-    list_filter = ('role', 'department')
+    list_filter = ('role', 'department', 'last_login')
     search_fields = ('user__username', 'user__first_name', 'user__last_name')
 
 @admin.register(Notification)

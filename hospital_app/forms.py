@@ -1,10 +1,42 @@
-from .models import TriageRecord, Visit, SystemExamination
+from .models import TriageRecord, Visit, SystemExamination, LabTestRequest, LabTest, LabTestResult
 from django import forms
+
+class LabTestRequestForm(forms.ModelForm):
+    """Form for doctors to request lab tests."""
+    tests = forms.ModelMultipleChoiceField(
+        queryset=LabTest.objects.all(),
+        widget=forms.SelectMultiple,  # Dropdown with multi-select functionality
+        required=True,
+        label="Select Tests",  # Label for the dropdown
+    )
+
+    class Meta:
+        model = LabTestRequest
+        fields = ['visit', 'tests', 'notes']
+        widgets = {
+            'visit': forms.HiddenInput(),  # Auto-fill visit ID
+            'notes': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Additional instructions (optional)'}),
+        }
+
+
+class LabTestResultForm(forms.ModelForm):
+    """Form for lab technicians to enter test results."""
+    
+    class Meta:
+        model = LabTestResult
+        fields = ['result_value', 'result_file', 'is_retest']
+        widgets = {
+             # Auto-fill test ID
+            'result_value': forms.TextInput(attrs={'placeholder': 'Enter test result'}),
+            'result_file': forms.ClearableFileInput(),
+        }
+
+
 
 class SystemExamForm(forms.ModelForm):
     class Meta:
         model = SystemExamination
-        fields = ['visit', 'heent', 'lungs', 'cardiovascular', 'gastrointestinal',
+        fields = ['heent', 'lungs', 'cardiovascular', 'gastrointestinal',
                   'genitourinary', 'musculoskeletal', 'neurological']
         
 class TriageForm(forms.ModelForm):
@@ -19,10 +51,9 @@ class VisitForm(forms.ModelForm):
     class Meta:
         model = Visit
         fields = [
-            'chief_complaint', 'urgency', 'history_of_present_illness',
-            'physical_examination', 'investigations', 'management_plan',
+            'chief_complaint', 'history_of_present_illness', 'physical_examination', 'investigations', 'management_plan',
             'clinical_diagnosis', 'treatment_plan', 'advice',
-            'next_appointment_date', 'assigned_ward', 'status'
+            'next_appointment_date'
         ]
         widgets = {
             'chief_complaint': forms.Textarea(attrs={'rows': 3}),
@@ -35,3 +66,5 @@ class VisitForm(forms.ModelForm):
             'advice': forms.Textarea(attrs={'rows': 3}),
             'next_appointment_date': forms.DateInput(attrs={'type': 'date'}),
         }
+
+

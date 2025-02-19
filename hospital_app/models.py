@@ -26,6 +26,9 @@ class Visit(models.Model):
             ('pending_payment', 'Pending Payment'),
             ('triage', 'Triage'),
             ('ward_transfer', 'Transferred to Ward'),
+            ('seen', 'Seen'),
+            ('sent_to_lab', 'Sent to Lab'),
+            ('sys_exam', 'System Examination'),
             ('completed', 'Completed'),
         ],
         default='pending_payment'
@@ -80,75 +83,98 @@ class SystemExamination(models.Model):
     def __str__(self):
         return f"System Exam for {self.visit}"
     
-
-from django.db import models
-
-class LabRequest(models.Model):
-    # Patient Information
-    visit = models.OneToOneField(Visit, on_delete=models.CASCADE, related_name='lab_examination')
-    request_date = models.DateField(auto_now_add=True)
-
-    # Parasitology
-    stool_exam_direct_wet_smear = models.CharField(max_length=100, blank=True)
-    occult_strip_test = models.CharField(max_length=100, blank=True)
-    blood_film = models.CharField(max_length=100, blank=True)
-
-    # Urinalysis
-    urinalysis_microscopic = models.CharField(max_length=100, blank=True)
-    urinalysis_chemical_test = models.CharField(max_length=100, blank=True)
-    urinalysis_wbc_hpf = models.CharField(max_length=100, blank=True)
-    urinalysis_color = models.CharField(max_length=100, blank=True)
-    urinalysis_rbc_hpf = models.CharField(max_length=100, blank=True)
-    urinalysis_ph = models.CharField(max_length=100, blank=True)
-    urinalysis_ept_cell = models.CharField(max_length=100, blank=True)
-    urinalysis_sggr = models.CharField(max_length=100, blank=True)
-    urinalysis_bacteria = models.CharField(max_length=100, blank=True)
-    urinalysis_protein = models.CharField(max_length=100, blank=True)
-    urinalysis_cost = models.CharField(max_length=100, blank=True)
-    urinalysis_k_b = models.CharField(max_length=100, blank=True)
-    urinalysis_sugar = models.CharField(max_length=100, blank=True)
-    urinalysis_bill = models.CharField(max_length=100, blank=True)
-    urinalysis_urob = models.CharField(max_length=100, blank=True)
-    urinalysis_blood_in_urine = models.CharField(max_length=100, blank=True)
-    urinalysis_leukocyte = models.CharField(max_length=100, blank=True)
-    urinalysis_nitrite = models.CharField(max_length=100, blank=True)
-
-    # Hematology
-    hematology_hgb = models.CharField(max_length=100, blank=True)
-    hematology_hct = models.CharField(max_length=100, blank=True)
-    hematology_wbr = models.CharField(max_length=100, blank=True)
-    hematology_esr = models.CharField(max_length=100, blank=True)
-    hematology_diff_count_n = models.CharField(max_length=100, blank=True)
-    hematology_diff_count_l = models.CharField(max_length=100, blank=True)
-    hematology_diff_count_m = models.CharField(max_length=100, blank=True)
-    hematology_diff_count_e = models.CharField(max_length=100, blank=True)
-    hematology_diff_count_b = models.CharField(max_length=100, blank=True)
-
-    # Bacteriology
-    bacteriology_gram_stain = models.CharField(max_length=100, blank=True)
-    bacteriology_west_smear = models.CharField(max_length=100, blank=True)
-    bacteriology_afb = models.CharField(max_length=100, blank=True)
-
-    # Serology
-    serology_widal_test = models.CharField(max_length=100, blank=True)
-    serology_well_felix = models.CharField(max_length=100, blank=True)
-    serology_hipylori = models.CharField(max_length=100, blank=True)
-    serology_hbsap = models.CharField(max_length=100, blank=True)
-    serology_rpr = models.CharField(max_length=100, blank=True)
-    serology_fbs = models.CharField(max_length=100, blank=True)
-    serology_rbs = models.CharField(max_length=100, blank=True)
-    serology_blood_group = models.CharField(max_length=100, blank=True)
-    serology_rh_factor = models.CharField(max_length=100, blank=True)
-
-    # Pregnancy Test
-    pregnancy_test = models.CharField(max_length=100, blank=True)
-
-    # Signatures
-    ordering_nurse_signature = models.CharField(max_length=100)
-    lab_technician_signature = models.CharField(max_length=100)
+class LabTestCategory(models.Model):
+    TEST_TYPE = (
+        ('hematology_test', 'Hematology Tests'),
+        ('microbiology_test', 'Microbiology Tests'),
+        ('clinical_chemistry_test', 'Clinical Chemistry Test'),
+        ('urinalysis_and_body_fluid_test', 'Urinalysis & Body Fluids'),
+        ('immunology_test', 'Immunology & Serology'),
+        ('endocrinology_test', 'Endocrinology Test'),
+        ('tumer_test', 'Tumor Markers'),
+        ('covid_19', 'COVID-19 RT-PCR'),
+    )
+    """Broad classification of lab tests (e.g., Hematology, Microbiology, Biochemistry)."""
+    name = models.CharField(max_length=100, choices=TEST_TYPE, unique=True)
 
     def __str__(self):
-        return f"Lab Request for {self.patient_name} on {self.request_date}"
+        return self.name
+
+
+class LabTest(models.Model):
+    """Represents an individual lab test (e.g., CBC, Blood Glucose, ESR)."""
+    category = models.ForeignKey(LabTestCategory, on_delete=models.CASCADE, related_name="tests")
+    name = models.CharField(max_length=100, unique=True)
+    description = models.TextField(blank=True, null=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+
+    def __str__(self):
+        return self.name
+
+
+class LabTestRequest(models.Model):
+    """Tracks lab test orders linked to a patient visit."""
+    STATUS_CHOICES = [
+        ('requested', 'Requested'),
+        ('processing', 'Processing'),
+        ('completed', 'Completed'),
+        ('rejected', 'Rejected'),
+    ]
+    is_urgent = models.BooleanField(default=False)
+    visit = models.ForeignKey(Visit, on_delete=models.CASCADE, related_name="lab_requests")
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="lab_requests")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='requested')
+    notes = models.TextField(blank=True, null=True)
+    tests = models.ManyToManyField(LabTest, related_name="lab_test_requests")  # Many-to-many relationship with LabTest
+
+    def __str__(self):
+        return f"Lab Request for {self.visit.patient.first_name} ({self.get_status_display()})"
+
+    class Meta:
+        ordering = ['-requested_at']
+
+
+class LabTestResult(models.Model):
+    """Stores the results of lab tests performed."""
+    lab_request = models.ForeignKey(LabTestRequest, on_delete=models.CASCADE, related_name="results")
+    result_value = models.CharField(max_length=255, blank=True, null=True)  # Store numeric/text results
+    result_file = models.FileField(upload_to="lab_results/", blank=True, null=True)  # Optional file upload (PDF, image)
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="lab_results")
+    performed_at = models.DateTimeField(auto_now_add=True)
+    is_retest = models.BooleanField(default=False)  # Flag if this result is from a retest
+
+    def __str__(self):
+        return f"{self.test.name} - {self.result_value or 'Pending'}"
+
+class LabResult(models.Model):
+    """Lab results for a test request, containing multiple test items."""
+    lab_request = models.OneToOneField(LabTestRequest, on_delete=models.CASCADE, related_name="lab_result")
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="reviewed_results")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    is_finalized = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Lab Result for Request {self.lab_request.id}"
+
+
+class LabResultItem(models.Model):
+    """Stores test-specific results dynamically using a key-value structure."""
+    lab_result = models.ForeignKey(LabResult, on_delete=models.CASCADE, related_name="result_items")
+    test = models.ForeignKey(LabTest, on_delete=models.CASCADE, related_name="result_items")
+    result_data = models.JSONField(default=dict)  # Dynamic key-value storage
+
+    def __str__(self):
+        return f"Result for {self.test.name} (Request {self.lab_result.lab_request.id})"
+class LabTestParameter(models.Model):
+    """Defines expected result fields per test type."""
+    test = models.ForeignKey(LabTest, on_delete=models.CASCADE, related_name="parameters")
+    name = models.CharField(max_length=100)  # e.g., "WBC", "Glucose Level"
+    unit = models.CharField(max_length=50, blank=True, null=True)  # e.g., "g/dL", "mg/dL"
+    reference_range = models.CharField(max_length=100, blank=True, null=True)  # e.g., "4.0 - 10.0 x10^9/L"
+
+    def __str__(self):
+        return f"{self.test.name} - {self.name}"
 
 
 
@@ -157,20 +183,23 @@ class Prescription(models.Model):
     # Patient Information
     visit = models.OneToOneField(Visit, on_delete=models.CASCADE, related_name='prescription')
 
-    # Diagnosis and Treatment
-    treatment_given = models.TextField(blank=True)  # Drug name, strength, dosage, duration
-
-    price_of_each_item = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
-
     # Dispenser Information
     dispenser = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={'role': 'pharmacist'}, related_name='dispenser')
-
+    status = models.BooleanField(default=False)
     # Prescriber Information
     prescriber = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={'role': 'doctor'}, related_name='prescriber')
    
-
     # Date
     prescription_date = models.DateField(auto_now_add=True)
-
+    total_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     def __str__(self):
         return f"Prescription for {self.visit.patient} on {self.prescription_date}"
+
+
+class PrescriptionItem(models.Model):
+    #prescription
+    prescription = models.ForeignKey(Prescription, on_delete=models.CASCADE)
+    treatment_given = models.TextField(blank=True)  # Drug name, strength, dosage, duration
+    # price
+    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+

@@ -1,0 +1,153 @@
+{% extends 'hospital_app/base.html' %}
+{% load tailwind_filters %}
+{% block content %}
+
+<div class="container mx-auto p-6">
+    <!-- Action Panel -->
+<nav class="bg-green-200 text-black p-4">
+        <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-2xl font-bold mb-4">{{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }} - Patient Details</h1>
+
+            <div class="flex items-center">
+                <div>
+                        <a href="{% url 'add_lab_request' visit_id %}" class="px-3 py-2 rounded hover:bg-blue-700">Order Lab Test</a>
+                        <a href="{% url 'review_lab_results' visit_id %}" class="px-3 py-2 rounded hover:bg-blue-700">Review Lab Test</a>
+                        <a href="{% url 'add_system_exam' visit_id %}" class="px-3 py-2 rounded hover:bg-blue-700">Order System Exam</a>
+                        <a href="" class="px-3 py-2 rounded hover:bg-blue-700">+Appointment</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+
+
+    <div class="bg-white p-6 shadow-md rounded-lg">
+        <!-- Tabs Navigation -->
+        <div class="flex border-b mb-4">
+            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
+                data-tab="basic_info">Basic Info</button>
+            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
+                data-tab="diagnosis">Diagnosis & Treatment</button>
+            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
+                data-tab="appointment">Appointment</button>
+            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
+                data-tab="lab">Lab Results</button>
+            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
+                data-tab="vitals">Vital Signs</button>
+            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
+                data-tab="history">History</button>
+        </div>
+
+        <!-- Dynamic Content Area -->
+        <div id="tab-content" class="p-4">
+            <!-- Default content on page load -->
+            <div id="history-content">
+                <h2 class="text-lg font-semibold mb-2">Visit History</h2>
+                {% for visit in visits %}
+                <div class="border p-4 rounded-lg mb-2">
+                    <p><strong>Date:</strong> {{ visit.visit_date }}</p>
+                    <p><strong>Chief Complaint:</strong> {{ visit.chief_complaint }}</p>
+                    <p><strong>Diagnosis:</strong> {{ visit.clinical_diagnosis }}</p>
+                </div>
+                {% empty %}
+                <p class="text-gray-500">No past visits.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const tabs = document.querySelectorAll(".tab-btn");
+    const contentArea = document.getElementById("tab-content");
+
+    const tabData = {
+        "history": `
+            <h2 class="text-lg font-semibold mb-2">Visit History</h2>
+            {% for visit in visits %}
+            <div class="border p-4 rounded-lg mb-2">
+                <p><strong>Date:</strong> {{ visit.visit_date }}</p>
+                <p><strong>Chief Complaint:</strong> {{ visit.chief_complaint }}</p>
+                <p><strong>Diagnosis:</strong> {{ visit.clinical_diagnosis }}</p>
+            </div>
+            {% empty %}
+            <p class="text-gray-500">No past visits.</p>
+            {% endfor %}
+        `,
+        "basic_info": `
+            <h2 class="text-lg font-semibold mb-2">Basic Information</h2>
+            <p><strong>Full Name:</strong> {{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }}</p>
+            <p><strong>Date of Birth:</strong> {{ patient.dob }}</p>
+            <p><strong>Gender:</strong> {{ patient.get_gender_display }}</p>
+            <p><strong>Phone:</strong> {{ patient.phone }}</p>
+        `,
+        "lab": `
+            <h2 class="text-lg font-semibold mb-2">Lab Results</h2>
+            {% for lab in lab_results %}
+            <div class="border p-4 rounded-lg mb-2">
+                <p><strong>Date:</strong> {{ lab.request_date }}</p>
+                <p><strong>Status:</strong> {{ lab.get_status_display }}</p>
+                <p><strong>Result:</strong> {{ lab.result }}</p>
+            </div>
+            {% empty %}
+            <p class="text-gray-500">No lab results available.</p>
+            {% endfor %}
+        `,
+        "vitals": `
+            <h2 class="text-lg font-semibold mb-2">Vital Signs</h2>
+            {% for vital in vitals %}
+            <div class="border p-4 rounded-lg mb-2">
+                <p><strong>Date:</strong> {{ vital.recorded_at }}</p>
+                <p><strong>Blood Pressure:</strong> {{ vital.blood_pressure }}</p>
+                <p><strong>Temperature:</strong> {{ vital.temperature }}°C</p>
+            </div>
+            {% empty %}
+            <p class="text-gray-500">No vital signs recorded.</p>
+            {% endfor %}
+        `,
+        "diagnosis": `
+            <h2 class="text-lg font-semibold mb-2">Diagnosis</h2>
+            <div class="container mx-auto px-4 py-8">
+               <form method="post" class="bg-white p-6 rounded-lg shadow-md">
+                <h1 class="text-2xl font-bold mb-6">
+                    Diagnosis Details
+                </h1>
+                <div class="mt-6">
+                        <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+                            Update
+                        </button>
+                    </div>
+             
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    
+                    
+                </form>
+            </div>
+            <p>{{ visits.0.clinical_diagnosis }}</p>
+        `,
+        "appointment": `
+            <h2 class="text-lg font-semibold mb-2">Appointment</h2>
+            <p>{{ visits.0.treatment_plan }}</p>
+        `
+    };
+
+    tabs.forEach(tab => {
+        tab.addEventListener("click", function() {
+            const tabKey = this.getAttribute("data-tab");
+
+            // Swap content dynamically
+            contentArea.innerHTML = tabData[tabKey];
+
+            // Style active tab
+            tabs.forEach(t => t.classList.remove("border-blue-500", "text-blue-500"));
+            this.classList.add("border-blue-500", "text-blue-500");
+        });
+    });
+
+    // Set default active tab
+    tabs[0].click();
+});
+</script>
+{% endblock %}

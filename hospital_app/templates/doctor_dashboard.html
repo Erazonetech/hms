@@ -1,20 +1,56 @@
 {% extends 'hospital_app/base.html' %}
 
 {% block content %}
-<h1 class="text-3xl font-bold mb-8">Doctor Dashboard: Dr. {{ user.last_name }}</h1>
 
-<div class="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
-    <h2 class="text-xl font-bold mb-4">Upcoming Queues</h2>
-    {% if visits %}
+
+<div class="container mx-auto p-6">
+    <h1 class="text-3xl font-bold mb-8">Welcome: Dr. {{ user.first_name }}</h1>
+    
+    <div class="overflow-x-auto bg-white shadow-md rounded-lg p-4">
+        <center><h3 class="text-3xl font-bold mb-8">Queue List</h3></center>
+        <table class="w-full table-auto border-collapse">
+            <thead>
+                <tr class="bg-gray-200 text-left">
+                    <th class="px-4 py-2">MRN</th>
+                    <th class="px-4 py-2">Full Name</th>
+                    <th class="px-4 py-2">Urgency</th>
+                    <th class="px-4 py-2">Status</th>
+                    <th class="px-4 py-2">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for visit in visits %}
+                <tr class="border-b">
+                    <td class="px-4 py-2">{{ visit.patient.record_no}}</td>
+                    <td class="px-4 py-2">{{ visit.patient.first_name }} {{ visit.patient.middle_name }} {{ visit.patient.last_name }}</td>
+                    <td class="px-4 py-2">
+                        <span class="px-3 py-1 rounded 
+                            {% if visit.urgency == 'urgent' %} text-black bg-red-500 {% else %} text-black bg-green-500 {% endif %}">
+                            {{ visit.get_urgency_display  }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-2">{{ visit.get_status_display }}</td>
+                    <td class="px-4 py-2">
+                        <a href="{% url 'doctor_detail' visit.patient.id visit.id %}" 
+                           class="text-blue-500 hover:underline">View Details</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center py-4 text-gray-500">No active patients</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
+        <center><h3 class="text-3xl font-bold mb-8">Upcoming Appointments</h3></center>
+    {% if appointments %}
         <ul>
-        {% for appointment in visits %}
+        {% for appointment in appointments %}
             <li class="mb-2">
-                {{ appointment.visit_date|date:"M d, Y H:i" }} - {{ appointment.patient.first_name }} {{ appointment.patient.middle_name }} {{ appointment.patient.last_name }}
-                <a href="{% url 'view_patient' appointment.patient.id %}" class="ml-4 text-orange-600 hover:text-blue-900">View History</a>
-                <a href="{% url 'update_visit' appointment.id %}" class="ml-4 text-blue-600 hover:text-blue-800">Star Diagnosis</a>
-                <a href="{% url 'add_system_exam' appointment.id %}" class="ml-4 text-green-600 hover:text-green-800">Order System Examination</a>
-                <a href="{% url 'add_system_exam' appointment.id %}" class="ml-4 text-green-600 hover:text-green-800">Order Lab Test</a>
-                <a href="{% url 'add_system_exam' appointment.id %}" class="ml-4 text-green-600 hover:text-green-800">Prescribe</a>
+                {{ appointment.date_time|date:"M d, Y H:i" }} - {{ appointment.patient.first_name }} {{ appointment.patient.last_name }}
             </li>
         {% endfor %}
         </ul>
@@ -22,5 +58,7 @@
         <p>No upcoming appointments.</p>
     {% endif %}
 </div>
+</div>
+
 {% endblock %}
 
