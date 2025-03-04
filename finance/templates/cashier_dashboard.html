@@ -1,43 +1,62 @@
-{% extends 'hospital_app/base.html' %}
+{% extends "dashboard_base.html" %}
+{% block page_title %}Welcome {{ user.first_name }}{% endblock %}
 
-{% block content %}
-<div class="max-w-4xl mx-auto p-6">
-    <h1 class="text-2xl font-bold text-gray-700">Cashier Dashboard</h1>
+{% block sidebar_items %}
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Processed Payments
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Finance
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Cash Management
+        </a>
+    </li>
+{% endblock %}
 
-    <div class="bg-white p-4 rounded-lg shadow mt-6">
-        <h2 class="text-lg font-semibold">Pending Payments</h2>
+{% block dashboard_content %}
+<div class="row">
+    <div class="col-12">
+        <h4>Pending Payments</h4>
 
         {% if pending_payments %}
-            <table class="w-full mt-3 border-collapse border border-gray-300">
-                <thead>
-                    <tr class="bg-gray-100">
-                        <th class="border p-2">Patient</th>
-                        <th class="border p-2">Service</th>
-                        <th class="border p-2">Amount</th>
-                        <th class="border p-2">Status</th>
-                        <th class="border p-2">Actions</th>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-info">
+                    <tr>
+                        <th>Name</th>
+                        <th>Service Type</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for payment in pending_payments %}
-                    <tr class="text-center">
-                        <td class="border p-2">{{ payment.visitor.patient.first_name }} {{ payment.visitor.patient.last_name }}</td>
-                        <td class="border p-2">{{ payment.service.name }}</td>
-                        <td class="border p-2">{{ payment.amount }} Birr</td>
-                        <td class="border p-2 text-red-500">Pending</td>
+                    <tr >
+                        <td>{{ payment.visitor.patient.name }}</td>
+                        <td>{{ payment.service.name }}</td>
+                        <td>{{ payment.amount }} Birr</td>
+                        <td class="text-warning">Pending</td>
                         <td>
                             <form method="POST" action="{% url 'process_payment' payment.id %}">
                                 {% csrf_token %}
-                                <button type="submit" class="bg-green-500 text-black px-3 py-1 rounded">Complete Payment</button>
+                                <button type="submit" class="btn btn-info">Complete Payment</button>
                             </form>
                         </td>
                     </tr>
                     {% endfor %}
+                    <!-- Add more rows -->
                 </tbody>
             </table>
+        </div>
         {% else %}
-            <p class="text-gray-500 mt-3">No pending payments.</p>
+            <p>No Pending Payment.</p>
         {% endif %}
-    </div>
-</div>
+
 {% endblock %}

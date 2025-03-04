@@ -13,22 +13,26 @@ from django.utils import translation
 from django.urls import reverse
 from django.conf import settings
 from django.utils.translation import gettext as _
-from .models import Notification
+from .models import Notification, Staff
 from django.contrib.auth.decorators import login_required
 
 @login_required
 def dashboard(request):
 	staff = request.user
-	if staff.role == 'receptionist':
+	if not staff:
+		return redirect('login')
+	if staff.role == 'receptionist' and staff.department == 'registrar':
 		return redirect('receptionist_dashboard')
-	elif staff.role == 'nurse' :
+	elif staff.role == 'nurse' and staff.department == 'registrar':
 		return redirect('triage')
 	elif staff.role == 'doctor':
 		return redirect('doctor_dashboard')
-	elif staff.role == 'cashier':
+	elif staff.role == 'cashier' and staff.department == 'finance':
 		return redirect('cashier_dashboard')
-	elif staff.role == 'lab_technician':
+	elif staff.role == 'lab_technician' and staff.department == 'lab':
 		return redirect('lab_dashboard')
+	elif staff.role == 'pharmacist' and staff.department == 'pharmacy':
+		return redirect('pharmacist_dashboard')
 
 @login_required
 def change_language(request):
@@ -44,11 +48,51 @@ def notifications(request):
     notifications = Notification.objects.filter(recipient=request.user).order_by('-created_at')
     return render(request, 'hospital_app/notifications.html', {'notifications': notifications})
 
+
+def notify_department_staff(department_name, message):
+    """
+    Sends a notification to all staff members in the specified department.
+    
+    :param department_name: Name of the department to filter staff
+    :param message: The notification message to send
+    :return: A dictionary with success and failed notifications
+    """
+    try:
+        # Fetch staff members in the given department
+        if department_name == 'all':
+        	staff_members = Staff.objects.all()
+        else:
+        	staff_members = Staff.objects.filter(department=department_name)
+
+        if not staff_members.exists():
+            return {"status": "error", "message": f"No staff found in the department: {department_name}"}
+
+        success_count = 0
+        failed_count = 0
+
+        for staff in staff_members:
+            user = staff.user  # Assuming Staff model has a ForeignKey to User
+            if user:  # Ensure the user has an email (or any notification method)
+                try:
+                    send_notification(user, message)  # Call your notification function
+                    success_count += 1
+                except Exception as e:
+                    print(f"Failed to send notification to {user.email}: {e}")
+                    failed_count += 1
+
+        return {"status": "success", "notified": success_count, "failed": failed_count}
+
+    except ObjectDoesNotExist:
+        return {"status": "error", "message": "Department does not exist"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 def send_notification(user, message):
-    notification = Notification.objects.create(recipient=user, message=message)
-    channel_layer = get_channel_layer()
-    async_to_sync(channel_layer.group_send)(
-        f"user_{user.id}",
+	staff = Staff.objects.filter(username=user).first()
+	notification = Notification.objects.create(recipient=staff, message=message)
+	channel_layer = get_channel_layer()
+	async_to_sync(channel_layer.group_send)(
+        f"user_{staff.id}",
         {
             "type": "send_notification",
             "message": message,

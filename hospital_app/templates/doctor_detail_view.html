@@ -1,153 +1,269 @@
-{% extends 'hospital_app/base.html' %}
-{% load tailwind_filters %}
-{% block content %}
+{% extends "dashboard_base.html" %}
+{% block page_title %}Patient Details - {{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }}{% endblock %}
+{% load custom_tags %}
+{% block sidebar_items %}
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            My Account
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Appointments
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'notifications' %}">
+            Notifications
+        </a>
+    </li>
+{% endblock %}
 
-<div class="container mx-auto p-6">
-    <!-- Action Panel -->
-<nav class="bg-green-200 text-black p-4">
-        <div class="container mx-auto flex justify-between items-center">
-                <h1 class="text-2xl font-bold mb-4">{{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }} - Patient Details</h1>
+{% block dashboard_content %}
 
-            <div class="flex items-center">
-                <div>
-                        <a href="{% url 'add_lab_request' visit_id %}" class="px-3 py-2 rounded hover:bg-blue-700">Order Lab Test</a>
-                        <a href="{% url 'review_lab_results' visit_id %}" class="px-3 py-2 rounded hover:bg-blue-700">Review Lab Test</a>
-                        <a href="{% url 'add_system_exam' visit_id %}" class="px-3 py-2 rounded hover:bg-blue-700">Order System Exam</a>
-                        <a href="" class="px-3 py-2 rounded hover:bg-blue-700">+Appointment</a>
-                </div>
+
+<div class="container mt-5">
+
+    <!-- Action Panel (Navbar) -->
+    <nav class="bg-success text-white p-4 rounded-lg mb-4 shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex gap-3">
+                <a href="{% url 'add_lab_request' visit_id %}" class="btn btn-outline-light">Order Lab Test</a>
+                <a href="{% url 'review_lab_results' visit_id %}" class="btn btn-outline-light">Review Lab Test</a>
+                <a href="{% url 'add_system_exam' visit_id %}" class="btn btn-outline-light">Order System Exam</a>
+                <a href="{% url 'prescribe_view' visit_id %}" class="btn btn-outline-light">+ Prescription</a>
+                <a href="#" class="btn btn-outline-light">+ Appointment</a>
             </div>
         </div>
     </nav>
 
-
-
-    <div class="bg-white p-6 shadow-md rounded-lg">
-        <!-- Tabs Navigation -->
-        <div class="flex border-b mb-4">
-            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
-                data-tab="basic_info">Basic Info</button>
-            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
-                data-tab="diagnosis">Diagnosis & Treatment</button>
-            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
-                data-tab="appointment">Appointment</button>
-            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
-                data-tab="lab">Lab Results</button>
-            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
-                data-tab="vitals">Vital Signs</button>
-            <button class="tab-btn px-4 py-2 text-gray-600 hover:text-blue-500 border-b-4 border-transparent focus:outline-none"
-                data-tab="history">History</button>
+    <!-- Patient Info Tabs -->
+    <div class="bg-white p-4 rounded-lg shadow-sm">
+        <div class="nav nav-pills mb-4" id="patientTab" role="tablist">
+            <a class="nav-link active" id="basic-info-tab" data-bs-toggle="pill" href="#basic-info" role="tab">Basic Info</a>
+            <a class="nav-link" id="diagnosis-tab" data-bs-toggle="pill" href="#diagnosis" role="tab">Diagnosis & Treatment</a>
+            <a class="nav-link" id="appointment-tab" data-bs-toggle="pill" href="#appointment" role="tab">Appointment</a>
+            <a class="nav-link" id="lab-tab" data-bs-toggle="pill" href="#lab" role="tab">Lab Results</a>
+            <a class="nav-link" id="vitals-tab" data-bs-toggle="pill" href="#vitals" role="tab">Vital Signs</a>
+            <a class="nav-link" id="history-tab" data-bs-toggle="pill" href="#history" role="tab">History</a>
         </div>
 
-        <!-- Dynamic Content Area -->
-        <div id="tab-content" class="p-4">
-            <!-- Default content on page load -->
-            <div id="history-content">
-                <h2 class="text-lg font-semibold mb-2">Visit History</h2>
-                {% for visit in visits %}
-                <div class="border p-4 rounded-lg mb-2">
-                    <p><strong>Date:</strong> {{ visit.visit_date }}</p>
-                    <p><strong>Chief Complaint:</strong> {{ visit.chief_complaint }}</p>
-                    <p><strong>Diagnosis:</strong> {{ visit.clinical_diagnosis }}</p>
+        <div class="tab-content" id="patientTabContent">
+            <!-- Basic Info Tab -->
+            <div class="tab-pane fade show active" id="basic-info" role="tabpanel">
+                <!-- Main Patient Info Card -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">Patient Overview</h3>
                 </div>
-                {% empty %}
-                <p class="text-gray-500">No past visits.</p>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h5 class="text-muted">Demographics</h5>
+                            <ul class="list-unstyled">
+                                <li><strong>Gender:</strong> {{ patient.gender|default:"N/A" }}</li>
+                                <li><strong>Age:</strong> {{ patient.dob|calculate_age }}</li>
+                                <li><strong>DOB:</strong> {{ patient.dob|date:"M d, Y" }}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <h5 class="text-muted">Contact Information</h5>
+                            <ul class="list-unstyled">
+                                <li><strong>Phone:</strong> {{ patient.phone|default:"N/A" }}</li>
+                                <li><strong>Address:</strong> {{ patient.address|linebreaksbr|default:"N/A" }}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <h5 class="text-muted">Medical Identifiers</h5>
+                            <ul class="list-unstyled">
+                                <li><strong>Patient MRN:</strong> {{ patient.record_no }}</li>
+                                <li><strong>National ID:</strong> {{ patient.national_id|default:"N/A" }}</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+            </div>
+
+            <!-- Diagnosis Tab -->
+            <div class="tab-pane fade" id="diagnosis" role="tabpanel">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Diagnosis & Treatment</h5>
+                        <p>{{ visits.0.clinical_diagnosis }}</p>
+                        <div class="container mt-4">
+    <form method="post">
+        {% csrf_token %}
+
+        <!-- First Row: Chief Complaint, History of Present Illness, Physical Examination -->
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="chief_complaint" class="form-label">Chief Complaint</label>
+                <input type="text" class="form-control {% if form.chief_complaint.errors %}is-invalid{% endif %}" id="chief_complaint" name="chief_complaint" value="{{ form.chief_complaint.value }}">
+                {% for error in form.chief_complaint.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
                 {% endfor %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="history_of_present_illness" class="form-label">History of Present Illness</label>
+                <input type="text" class="form-control {% if form.history_of_present_illness.errors %}is-invalid{% endif %}" id="history_of_present_illness" name="history_of_present_illness" value="{{ form.history_of_present_illness.value }}">
+                {% for error in form.history_of_present_illness.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="physical_examination" class="form-label">Physical Examination</label>
+                <input type="text" class="form-control {% if form.physical_examination.errors %}is-invalid{% endif %}" id="physical_examination" name="physical_examination" value="{{ form.physical_examination.value }}">
+                {% for error in form.physical_examination.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Second Row: Investigations, Management Plan, Clinical Diagnosis -->
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="investigations" class="form-label">Investigations</label>
+                <input type="text" class="form-control {% if form.investigations.errors %}is-invalid{% endif %}" id="investigations" name="investigations" value="{{ form.investigations.value }}">
+                {% for error in form.investigations.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="management_plan" class="form-label">Management Plan</label>
+                <input type="text" class="form-control {% if form.management_plan.errors %}is-invalid{% endif %}" id="management_plan" name="management_plan" value="{{ form.management_plan.value }}">
+                {% for error in form.management_plan.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="clinical_diagnosis" class="form-label">Clinical Diagnosis</label>
+                <input type="text" class="form-control {% if form.clinical_diagnosis.errors %}is-invalid{% endif %}" id="clinical_diagnosis" name="clinical_diagnosis" value="{{ form.clinical_diagnosis.value }}">
+                {% for error in form.clinical_diagnosis.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Third Row: Treatment Plan, Advice, Next Appointment Date -->
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="treatment_plan" class="form-label">Treatment Plan</label>
+                <input type="text" class="form-control {% if form.treatment_plan.errors %}is-invalid{% endif %}" id="treatment_plan" name="treatment_plan" value="{{ form.treatment_plan.value }}">
+                {% for error in form.treatment_plan.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="advice" class="form-label">Advice</label>
+                <input type="text" class="form-control {% if form.advice.errors %}is-invalid{% endif %}" id="advice" name="advice" value="{{ form.advice.value }}">
+                {% for error in form.advice.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label for="next_appointment_date" class="form-label">Next Appointment Date</label>
+                <input type="date" class="form-control {% if form.next_appointment_date.errors %}is-invalid{% endif %}" id="next_appointment_date" name="next_appointment_date" value="{{ form.next_appointment_date.value }}">
+                {% for error in form.next_appointment_date.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="mb-3">
+            <button type="submit" class="btn btn-primary">Submit</button>
+        </div>
+    </form>
+</div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Appointment Tab -->
+            <div class="tab-pane fade" id="appointment" role="tabpanel">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Appointment Details</h5>
+                        <p>{{ visits.0.treatment_plan }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lab Results Tab -->
+            <div class="tab-pane fade" id="lab" role="tabpanel">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Lab Results</h5>
+                        {% for lab in lab_results %}
+                        <div class="card mb-2">
+                            <div class="card-body">
+                                <p><strong>Date:</strong> {{ lab.reviewed_at }}</p>
+                                <p><strong>Status:</strong> {{ lab.reviewed_by }}</p>
+                                <p><strong>Result:</strong> {{ lab.result }}</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p>No lab results available.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vital Signs Tab -->
+            <div class="tab-pane fade" id="vitals" role="tabpanel">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Vital Signs</h5>
+                        {% for triage_info in vitals %}
+                        <div class="row">
+                        <div class="col-6">
+                            <p class="mb-1"><strong>Weight:</strong> {{ triage_info.weight }} kg</p>
+                            <p class="mb-1"><strong>Height:</strong> {{ triage_info.height }} cm</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="mb-1"><strong>BP:</strong> {{ triage_info.blood_pressure }}</p>
+                            <p class="mb-1"><strong>Temp:</strong> {{ triage_info.temperature }} °C</p>
+                        </div>
+                    </div>
+                        {% empty %}
+                        <p>No vital signs recorded.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div class="tab-pane fade" id="history" role="tabpanel">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Patient Visit History</h5>
+                        {% for visit in visits %}
+                        <div class="card mb-2">
+                            <div class="card-body">
+                                <p><strong>Date:</strong> {{ visit.visit_date }}</p>
+                                <p><strong>Chief Complaint:</strong> {{ visit.chief_complaint }}</p>
+                                <p><strong>Diagnosis:</strong> {{ visit.clinical_diagnosis }}</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p>No past visits available.</p>
+                        {% endfor %}
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
-
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-    const tabs = document.querySelectorAll(".tab-btn");
-    const contentArea = document.getElementById("tab-content");
-
-    const tabData = {
-        "history": `
-            <h2 class="text-lg font-semibold mb-2">Visit History</h2>
-            {% for visit in visits %}
-            <div class="border p-4 rounded-lg mb-2">
-                <p><strong>Date:</strong> {{ visit.visit_date }}</p>
-                <p><strong>Chief Complaint:</strong> {{ visit.chief_complaint }}</p>
-                <p><strong>Diagnosis:</strong> {{ visit.clinical_diagnosis }}</p>
-            </div>
-            {% empty %}
-            <p class="text-gray-500">No past visits.</p>
-            {% endfor %}
-        `,
-        "basic_info": `
-            <h2 class="text-lg font-semibold mb-2">Basic Information</h2>
-            <p><strong>Full Name:</strong> {{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }}</p>
-            <p><strong>Date of Birth:</strong> {{ patient.dob }}</p>
-            <p><strong>Gender:</strong> {{ patient.get_gender_display }}</p>
-            <p><strong>Phone:</strong> {{ patient.phone }}</p>
-        `,
-        "lab": `
-            <h2 class="text-lg font-semibold mb-2">Lab Results</h2>
-            {% for lab in lab_results %}
-            <div class="border p-4 rounded-lg mb-2">
-                <p><strong>Date:</strong> {{ lab.request_date }}</p>
-                <p><strong>Status:</strong> {{ lab.get_status_display }}</p>
-                <p><strong>Result:</strong> {{ lab.result }}</p>
-            </div>
-            {% empty %}
-            <p class="text-gray-500">No lab results available.</p>
-            {% endfor %}
-        `,
-        "vitals": `
-            <h2 class="text-lg font-semibold mb-2">Vital Signs</h2>
-            {% for vital in vitals %}
-            <div class="border p-4 rounded-lg mb-2">
-                <p><strong>Date:</strong> {{ vital.recorded_at }}</p>
-                <p><strong>Blood Pressure:</strong> {{ vital.blood_pressure }}</p>
-                <p><strong>Temperature:</strong> {{ vital.temperature }}°C</p>
-            </div>
-            {% empty %}
-            <p class="text-gray-500">No vital signs recorded.</p>
-            {% endfor %}
-        `,
-        "diagnosis": `
-            <h2 class="text-lg font-semibold mb-2">Diagnosis</h2>
-            <div class="container mx-auto px-4 py-8">
-               <form method="post" class="bg-white p-6 rounded-lg shadow-md">
-                <h1 class="text-2xl font-bold mb-6">
-                    Diagnosis Details
-                </h1>
-                <div class="mt-6">
-                        <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
-                            Update
-                        </button>
-                    </div>
-             
-                    {% csrf_token %}
-                    {{ form|crispy }}
-                    
-                    
-                </form>
-            </div>
-            <p>{{ visits.0.clinical_diagnosis }}</p>
-        `,
-        "appointment": `
-            <h2 class="text-lg font-semibold mb-2">Appointment</h2>
-            <p>{{ visits.0.treatment_plan }}</p>
-        `
-    };
-
-    tabs.forEach(tab => {
-        tab.addEventListener("click", function() {
-            const tabKey = this.getAttribute("data-tab");
-
-            // Swap content dynamically
-            contentArea.innerHTML = tabData[tabKey];
-
-            // Style active tab
-            tabs.forEach(t => t.classList.remove("border-blue-500", "text-blue-500"));
-            this.classList.add("border-blue-500", "text-blue-500");
-        });
-    });
-
-    // Set default active tab
-    tabs[0].click();
-});
-</script>
 {% endblock %}

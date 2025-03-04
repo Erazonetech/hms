@@ -12,5 +12,6 @@ urlpatterns = [
     path('patient/edit/<int:pk>/', views.edit_patient, name='edit_patient'),
     path('patient/view/<int:pk>/', views.view_patient, name='view_patient'),
     path('patient/visit/<int:pk>/', views.add_visit, name='add_visit'),
+    path('get-zones/', views.get_zones, name='get_zones'),
+    path('get-woredas/', views.get_woredas, name='get_woredas'),
 ]
-

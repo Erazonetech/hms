@@ -127,9 +127,13 @@ class LabTestRequest(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='requested')
     notes = models.TextField(blank=True, null=True)
     tests = models.ManyToManyField(LabTest, related_name="lab_test_requests")  # Many-to-many relationship with LabTest
+    is_payed = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Lab Request for {self.visit.patient.first_name} ({self.get_status_display()})"
+
+    def total_price(self):
+        return self.tests.aggregate(total=models.Sum('price'))['total'] or 0
 
     class Meta:
         ordering = ['-requested_at']
@@ -177,29 +181,41 @@ class LabTestParameter(models.Model):
         return f"{self.test.name} - {self.name}"
 
 
+class Drug(models.Model):
+    """Model for available drugs in the hospital pharmacy."""
+    name = models.CharField(max_length=255, unique=True)
+    price_per_unit = models.DecimalField(max_digits=10, decimal_places=2)  # Price per unit (e.g., per tablet, per bottle)
+    stock_quantity = models.PositiveIntegerField(default=0)  # To track availability
 
+    def __str__(self):
+        return self.name
 
 class Prescription(models.Model):
-    # Patient Information
-    visit = models.OneToOneField(Visit, on_delete=models.CASCADE, related_name='prescription')
+    """Model for a prescription linked to a visit."""
+    visit = models.ForeignKey('Visit', on_delete=models.CASCADE, related_name='prescriptions')
+    prescribed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, limit_choices_to={'role': 'doctor'})
+    date_prescribed = models.DateTimeField(auto_now_add=True)
+    is_dispensed = models.BooleanField(default=False)  # To track if prescription is fulfilled
+    is_payed = models.BooleanField(default=False)
 
-    # Dispenser Information
-    dispenser = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={'role': 'pharmacist'}, related_name='dispenser')
-    status = models.BooleanField(default=False)
-    # Prescriber Information
-    prescriber = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={'role': 'doctor'}, related_name='prescriber')
-   
-    # Date
-    prescription_date = models.DateField(auto_now_add=True)
-    total_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    def total_cost(self):
+        """Calculate total cost of all prescribed drugs."""
+        return sum(item.total_price() for item in self.items.all())
+
     def __str__(self):
-        return f"Prescription for {self.visit.patient} on {self.prescription_date}"
-
+        return f"Prescription #{self.id} for {self.visit.patient}"
 
 class PrescriptionItem(models.Model):
-    #prescription
-    prescription = models.ForeignKey(Prescription, on_delete=models.CASCADE)
-    treatment_given = models.TextField(blank=True)  # Drug name, strength, dosage, duration
-    # price
-    price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    """Model for individual drugs in a prescription."""
+    prescription = models.ForeignKey(Prescription, on_delete=models.CASCADE, related_name='items')
+    drug = models.ForeignKey(Drug, on_delete=models.CASCADE)
+    dosage = models.CharField(max_length=100)  # Example: "2 tablets twice a day"
+    quantity = models.PositiveIntegerField()  # Total units prescribed
+    price_per_unit = models.DecimalField(max_digits=10, decimal_places=2)
 
+    def total_price(self):
+        """Calculate total price for this prescription item."""
+        return self.quantity * self.price_per_unit
+
+    def __str__(self):
+        return f"{self.drug.name} ({self.dosage})"

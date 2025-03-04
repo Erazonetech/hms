@@ -1,9 +1,41 @@
 from django.db import models
 
+ethiopia_regions = [
+    ("addis ababa", "Addis Ababa"),
+    ("afar", "Afar"),
+    ("amhara", "Amhara"),
+    ("benishangul", "Benishangul-Gumuz"),
+    ("dire dawa", "Dire Dawa"),
+    ("gambela", "Gambela"),
+    ('harari', "Harari"),
+    ("oromia", "Oromia"),
+    ("sidama", "Sidama"),
+    ("south ethiopia", "South Ethiopia"),
+    ("south west ethiopia", "South West Ethiopia"),
+    ("central ethiopia", "Central Ethiopia"),
+    ("somali", "Somali"),
+    ("tigray", "Tigray")
+]
+
+
+class Zone(models.Model):
+    region = models.CharField(max_length=100, choices=ethiopia_regions, default='south ethiopia')
+    name = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.name
+
+class Woreda(models.Model):
+    zone = models.ForeignKey(Zone, related_name='woredas', on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.name
+
 class Address(models.Model):
-    region = models.CharField(max_length=100, null=True, blank=True)
-    zone = models.CharField(max_length=100, null=True, blank=True)
-    woreda = models.CharField(max_length=100, null=True, blank=True)
+    region = models.CharField(max_length=100, choices=ethiopia_regions, default='south ethiopia')
+    zone = models.ForeignKey(Zone, related_name='addresses', on_delete=models.CASCADE)
+    woreda = models.ForeignKey(Woreda, related_name='addresses', on_delete=models.CASCADE)
     kebele = models.CharField(max_length=100, null=True, blank=True)
     ketena = models.CharField(max_length=100, null=True, blank=True)
     house_no = models.CharField(max_length=100, null=True, blank=True)
@@ -23,6 +55,9 @@ class Patient(models.Model):
     address = models.ForeignKey(Address, on_delete=models.CASCADE)
     national_id = models.CharField(max_length=20, unique=True, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def name(self):
+        return f"{self.first_name} {self.middle_name}  {self.last_name}"
 
     def __str__(self):
         return f"{self.first_name} {self.middle_name} (MRN: {self.record_no})"

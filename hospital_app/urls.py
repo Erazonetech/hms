@@ -14,5 +14,9 @@ urlpatterns = [
    path('lab_technician/', views.pending_lab_requests, name='lab_dashboard'),
    path('submit_lab_result/<int:test_id>', views.submit_lab_results, name='submit_lab_result'),
    path('review_lab_results/<int:visit_id>', views.review_lab_results, name='review_lab_results'),
+   path('prescribe_view/<int:visit_id>', views.prescribe_view, name='prescribe_view'),
+   path('pharmacist/', views.prescription_queue_list, name='pharmacist_dashboard'),
+   path('dispense/<int:prescription_id>', views.dispense_view, name='dispense_view'),
+   path('prescription_detail_view/<int:prescription_id>', views.prescription_detail_view, name='prescription_detail'),
 ]
 

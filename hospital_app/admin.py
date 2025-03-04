@@ -1,6 +1,8 @@
 from django.contrib import admin
-from .models import TriageRecord, Visit, LabTestCategory, LabTest, LabTestRequest, LabTestParameter, LabResult, LabResultItem
+from .models import TriageRecord, Visit, LabTestCategory, LabTest, LabTestRequest, LabTestParameter, LabResult, LabResultItem, Drug
 
+
+admin.site.register(Drug)
 admin.site.register(LabTestParameter)
 admin.site.register(LabTestCategory)
 admin.site.register(LabTest)

@@ -1,29 +1,59 @@
-{% extends 'hospital_app/base.html' %}
+{% extends "dashboard_base.html" %}
+{% block page_title %}Assign to Ward{% endblock %}
 
-{% block content %}
-<div class="max-w-lg mx-auto bg-white shadow-lg rounded-lg p-6 mt-10">
-    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Select Patient Ward</h2>
-    
+{% block sidebar_items %}
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Patient Vitals
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Medication Schedule
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Ward Management
+        </a>
+    </li>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="container mt-4">
     <form method="POST" class="space-y-4">
         {% csrf_token %}
+        <div class="row">
+        <!-- Ward Dropdown -->
+        <div class="col-md-6 mb-3">
+            <label for="ward" class="form-label">Choose a Ward:</label>
+            <select name="ward" id="ward" class="form-select {% if form.ward.errors %}is-invalid{% endif %}">
+                <option value="opd">Out Patient</option>
+                <option value="ipd">In Patient</option>
+                <option value="er">Emergency</option>
+            </select>
+            {% for error in form.ward.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
 
-        <label for="ward" class="block text-gray-700 font-medium">Choose a Ward:</label>
-        <select name="ward" id="ward" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-400">
-            <option value="opd">Out Patient</option>
-            <option value="ipd">In Patient</option>
-            <option value="er">Emergency</option>
-        </select>
+        <!-- Urgency Dropdown -->
+        <div class="col-md-6 mb-3">
+            <label for="urgency" class="form-label">Urgency:</label>
+            <select name="urgency" id="urgency" class="form-select {% if form.urgency.errors %}is-invalid{% endif %}">
+                <option value="urgent">Yes</option>
+                <option value="non_urgent">No</option>
+            </select>
+            {% for error in form.urgency.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
 
-        <label for="urgency" class="block text-gray-700 font-medium">Urgency:</label>
-        <select name="urgency" id="urgency" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-400">
-            <option value="urgent">Yes</option>
-            <option value="non_urgent">No</option>
-        </select>
-
-        
-        <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-black font-semibold py-2 rounded-lg transition duration-300">
+        <!-- Submit Button -->
+        <button type="submit" class="btn btn-success">
             Submit
         </button>
+        </div>
     </form>
 </div>
 {% endblock %}

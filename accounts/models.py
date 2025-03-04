@@ -19,6 +19,7 @@ class Staff(AbstractUser):
         ('er', 'Emergency Room'),
         ('opd', 'Outpatient Department'),
         ('ipd', 'Inpatient Department'),
+        ('mch', 'Mother and Child Department'),
         ('lab', 'Laboratory'),
         ('pharmacy', 'Pharmacy'),
         ('admin', 'Administration'),

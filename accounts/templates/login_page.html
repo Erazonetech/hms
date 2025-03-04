@@ -1,15 +1,82 @@
-<div class="w-[1440px] h-[1024px] px-[387px] py-40 rounded-[40px] flex-col justify-start items-start gap-2.5 inline-flex overflow-hidden">
-    <div class="w-[473px] relative">
-      <div class="w-[391px] h-[62px] p-3 left-[49px] top-[510px] absolute bg-[#2c2c2c] rounded-[20px] border border-[#2c2c2c] justify-center items-center gap-2 inline-flex overflow-hidden">
-        <div class="text-center text-white text-[32px] font-normal font-['Inter'] leading-[38.40px]">Login</div>
-      </div>
-      <div class="left-0 top-0 absolute text-center text-[#2c2c2c] text-[64px] font-normal font-['Ribeye'] leading-[44px]">Welcome Back</div>
-      <div class="left-[141px] top-[99px] absolute text-center text-[#2c2c2c] text-[64px] font-normal font-['Ribeye'] leading-[44px]">Login</div>
-      <div class="w-[391px] h-[71px] px-4 py-3 left-[49px] top-[225px] absolute bg-[#2c2c2c] rounded-[20px] border border-[#d9d9d9] justify-center items-center gap-2 inline-flex overflow-hidden">
-        <div class="grow shrink basis-0 text-white text-2xl font-normal font-['Inter'] leading-[28.80px]">Username</div>
-      </div>
-      <div class="w-[391px] h-[71px] px-4 py-3 left-[49px] top-[361px] absolute bg-[#2c2c2c] rounded-[20px] border border-[#d9d9d9] justify-center items-center gap-2 inline-flex overflow-hidden">
-        <div class="grow shrink basis-0 text-white text-2xl font-normal font-['Inter'] leading-[28.80px]">Password</div>
-      </div>
+{% extends 'generic_base.html' %}
+{% load bootstrap5 %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-lg mt-5">
+                <div class="card-body">
+                    <h2 class="card-title text-center mb-4">Login</h2>
+                    
+                    <!-- Display Form Errors -->
+                    {% if form.errors %}
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Error!</strong> Please correct the following:
+                            <ul class="mt-2 mb-0">
+                                {% for field, errors in form.errors.items %}
+                                    {% for error in errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endif %}
+
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Username Input -->
+                        <div class="mb-3">
+                            <label for="id_username" class="form-label">Username</label>
+                            <input type="text" 
+                                   name="username" 
+                                   id="id_username" 
+                                   class="form-control {% if form.username.errors %}is-invalid{% endif %}" 
+                                   required
+                                   value="{{ form.username.value|default:'' }}">
+                            {% if form.username.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.username.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Password Input -->
+                        <div class="mb-4">
+                            <label for="id_password" class="form-label">Password</label>
+                            <input type="password" 
+                                   name="password" 
+                                   id="id_password" 
+                                   class="form-control {% if form.password.errors %}is-invalid{% endif %}" 
+                                   required>
+                            {% if form.password.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.password.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg">Sign In</button>
+                        </div>
+
+                        <!-- Additional Links -->
+                        <div class="text-center">
+                            <hr>
+                            <a href="#" class="text-decoration-none">Forgot Password?</a>
+                            
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
+</div>
+{% endblock %}

@@ -1,8 +1,34 @@
-{% extends "hospital_app/base.html" %}
 
-{% block content %}
-<div class="max-w-5xl mx-auto bg-white p-6 shadow-lg rounded-lg">
-    <h2 class="text-xl font-semibold mb-4">Request Lab Tests</h2>
+{% extends "dashboard_base.html" %}
+{% block page_title %}Welcome: Dr. {{ user.first_name }}{% endblock %}
+
+{% block sidebar_items %}
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            My Account
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Appointments
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'notifications' %}">
+            Notifications
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Logout
+        </a>
+    </li>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="container mt-4">
+<div >
+    <h2>Request Lab Tests</h2>
 
     <form method="POST">
         {% csrf_token %}
@@ -29,5 +55,6 @@
             <button type="submit" class="bg-green-500 text-black px-6 py-2 rounded hover:bg-green-600">Submit</button>
         </div>
     </form>
+</div>
 </div>
 {% endblock %}

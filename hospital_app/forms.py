@@ -55,16 +55,6 @@ class VisitForm(forms.ModelForm):
             'clinical_diagnosis', 'treatment_plan', 'advice',
             'next_appointment_date'
         ]
-        widgets = {
-            'chief_complaint': forms.Textarea(attrs={'rows': 3}),
-            'history_of_present_illness': forms.Textarea(attrs={'rows': 3}),
-            'physical_examination': forms.Textarea(attrs={'rows': 3}),
-            'investigations': forms.Textarea(attrs={'rows': 3}),
-            'management_plan': forms.Textarea(attrs={'rows': 3}),
-            'clinical_diagnosis': forms.Textarea(attrs={'rows': 3}),
-            'treatment_plan': forms.Textarea(attrs={'rows': 3}),
-            'advice': forms.Textarea(attrs={'rows': 3}),
-            'next_appointment_date': forms.DateInput(attrs={'type': 'date'}),
-        }
+        
 
 

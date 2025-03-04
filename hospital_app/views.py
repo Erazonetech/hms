@@ -1,13 +1,15 @@
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
-
-from hospital_app.models import LabResult, LabResultItem, LabTestRequest, LabTestResult, SystemExamination, TriageRecord, Visit
+from django.db import transaction
+from hospital_app.models import LabResult, LabResultItem, LabTestRequest, LabTestResult, SystemExamination, TriageRecord, Visit, Prescription, PrescriptionItem, Drug
 from .helper import calculate_bmi
 from .forms import SystemExamForm, TriageForm, VisitForm, LabTestRequestForm
 from django.contrib import messages
 from registrar.models import Patient
 from django.utils.timezone import now
 from datetime import timedelta
+from django.db.models import Sum
+from finance.models import Organization, Service, Payment
 
 @login_required
 def doctor_dashboard(request):
@@ -33,7 +35,8 @@ def doctor_detail(request, patient_id, visit_id):
     patient = get_object_or_404(Patient, id=patient_id)
     visit = get_object_or_404(Visit, id=visit_id)
     visits = Visit.objects.filter(patient=patient, is_active=False).order_by("-visit_date")
-    lab_results = LabTestResult.objects.filter(lab_request__visit=visit).order_by("-performed_at")
+    lab_results = LabResult.objects.filter(lab_request__visit=visit).order_by("-reviewed_at")
+
     vitals = TriageRecord.objects.filter(visit=visit).order_by("-created_at")
     form = VisitForm(instance=visit)
     if request.method == 'POST':
@@ -146,6 +149,8 @@ def add_lab_test_request(request, visit_id):
             # Associate selected tests with the lab test request
             lab_test_request.tests.set(form.cleaned_data['tests'])
             # add payment for the tests needed
+            lab_service, _ = Service.objects.get_or_create(name="Lab Test", defaults={"price": lab_test_request.total_price})
+            Payment.objects.create(visitor=visit, service=lab_service, amount=lab_service.price, status="PENDING")
             messages.success(request, "Lab tests have been requested successfully!")
             return redirect('doctor_dashboard')  # Redirect to a success page or another view
 
@@ -237,3 +242,99 @@ def review_lab_results(request, visit_id):
     }
    
     return render(request, "review_lab_results.html", context)
+
+
+@login_required
+def prescribe_view(request, visit_id):
+    visit = get_object_or_404(Visit, pk=visit_id)
+
+    if request.method == "POST":
+        drugs_selected = request.POST.getlist("drugs")  # List of selected drugs
+        quantities = request.POST.getlist("quantities")  # Corresponding quantities
+        dosages = request.POST.getlist("dosages")  # Corresponding dosages
+
+        if not drugs_selected:
+            messages.error(request, "Please select at least one drug to prescribe.")
+            return redirect('prescribe_view', visit_id=visit_id)
+
+        with transaction.atomic():  # Ensure everything is saved together
+            prescription, created = Prescription.objects.get_or_create(
+                visit=visit,
+                prescribed_by=request.user
+            )
+
+            for i, drug_id in enumerate(drugs_selected):
+                try:
+                    drug = Drug.objects.get(id=drug_id)
+                    quantity = int(quantities[i])
+                    dosage = dosages[i]
+
+                    PrescriptionItem.objects.create(
+                        prescription=prescription,
+                        drug=drug,
+                        quantity=quantity,
+                        price_per_unit=drug.price_per_unit,
+                        dosage=dosage
+                    )
+                except (Drug.DoesNotExist, ValueError, IndexError):
+                    messages.error(request, "Invalid data provided for prescription.")
+                    return redirect('prescribe_view', visit_id=visit_id)
+            prescription_service, _ = Service.objects.get_or_create(name="Prescription", defaults={"price": prescription.total_cost})
+            Payment.objects.create(visitor=visit, service=prescription_service, amount=prescription_service.price, status="PENDING")
+            messages.success(request, "Prescription ordered successfully, Payment is now ready.")
+            return redirect('doctor_dashboard')
+
+    drugs = Drug.objects.all()
+    return render(request, 'prescribe_form.html', {'visit': visit, 'drugs': drugs})
+
+@login_required
+def prescription_queue_list(request):
+    prescriptions = Prescription.objects.filter(is_dispensed=False).order_by('-date_prescribed')
+    return render(request, 'prescription_queue.html', {'prescriptions': prescriptions})
+
+
+
+@login_required
+def dispense_view(request, prescription_id):
+
+    prescription = get_object_or_404(Prescription, pk=prescription_id)
+    
+    if request.method == "POST":
+        with transaction.atomic():
+            for item in prescription.items.all():
+                if item.drug.stock_quantity < item.quantity:
+                    messages.error(request, f"Not enough stock for {item.drug.name}.")
+                    return redirect('prescription_queue_list')
+
+                item.drug.stock_quantity -= item.quantity
+                item.drug.save()
+
+            prescription.is_dispensed = True
+            prescription.save()
+            messages.success(request, "Prescription dispensed successfully.")
+            return redirect('prescription_queue_list')
+
+    return render(request, 'dispense_confirm.html', {'prescription': prescription})
+
+
+@login_required
+def prescription_detail_view(request, prescription_id):
+    """Displays detailed prescription information for dispensing."""
+    prescription = get_object_or_404(Prescription, id=prescription_id)
+    items = PrescriptionItem.objects.filter(prescription=prescription)
+
+    # Calculate total cost
+    total_price = prescription.total_cost()
+
+    if request.method == "POST":
+        prescription.status = "dispensed"
+        prescription.is_dispensed = True
+        prescription.save()
+        messages.success(request, "Prescription has been dispensed successfully!")
+        return redirect('pharmacist_dashboard')
+
+    return render(request, 'prescription_detail.html', {
+        'prescription': prescription,
+        'items': items,
+        'total_price': total_price
+    })

@@ -1,16 +1,46 @@
-{% extends 'hospital_app/base.html' %}
+{% extends "dashboard_base.html" %}
+{% load i18n %}
+{% load custom_tags %}
+{% block page_title %}Welcome: {{ user.first_name }}{% endblock %}
 
-{% block content %}
-<div class="max-w-5xl mx-auto p-6">
-    <h1 class="text-2xl font-bold text-gray-700">Receptionist Dashboard</h1>
-    {% load custom_tags %}
+{% block sidebar_items %}
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'add_patient' %}">
+            New Registrations
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Appointments
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Billing
+        </a>
+    </li>
+{% endblock %}
 
-    <!-- Top Actions: Search, Filter & Add New Patient -->
-    <div class="flex justify-between items-center mt-4">
-        <form method="GET" class="flex space-x-2">
+{% block dashboard_content %}
+
+<!-- Action Panel (Navbar) -->
+    <nav class="bg-success text-white p-4 rounded-lg mb-4 shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex gap-3">
+                <a href="" class="btn btn-outline-light">Search</a>
+                <a href="{% url 'add_patient' %}" class="btn btn-outline-light">+New</a>
+                <a href="#" class="btn btn-outline-light">+ Appointment</a>
+            </div>
+        </div>
+    </nav>
+
+<h5>Today's Appointments</h5>
+<div class="row">
+    <div class="col-12">
+        <form method="GET">
             <input type="text" name="search" placeholder="Search patient..." value="{{ search_query }}" 
-                   class="border p-2 rounded-md w-64">
-            <select name="organization" class="border p-2 rounded-md">
+                   >
+            <select name="organization">
                 <option value="">All Organizations</option>
                 {% for org in organizations %}
                     <option value="{{ org.id }}" {% if selected_org == org.id|stringformat:"s" %}selected{% endif %}>
@@ -18,49 +48,44 @@
                     </option>
                 {% endfor %}
             </select>
-            <button type="submit" class="bg-blue-500 text-black px-4 py-2 rounded">Apply</button>
+            <button type="submit">Apply</button>
         </form>
-        <a href="{% url 'add_patient' %}" class="bg-green-500 text-black px-4 py-2 rounded">
-            + Add New Patient
-        </a>
     </div>
-
-    <!-- Recent Patients Table -->
-    <div class="bg-white p-4 rounded-lg shadow mt-6">
-        <h2 class="text-lg font-semibold">Recent Patients</h2>
-
-        {% if patients %}
-            <table class="w-full mt-3 border-collapse border border-gray-300">
-                <thead>
-                    <tr class="bg-gray-100">
-                        <th class="border p-2">Name</th>
-                        <th class="border p-2">Phone</th>
-                        <th class="border p-2">Age</th>
-                        <th class="border p-2">Address</th>
-                        <th class="border p-2">Organization</th>
-                        <th class="border p-2">Actions</th>
+</div>
+{% if patients %}
+<div class="row">
+    <div class="col-12">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-primary">
+                    <tr>
+                        <th >Name</th>
+                        <th >Phone</th>
+                        <th >Age</th>
+                        <th >Address</th>
+                        <th >Organization</th>
+                        <th colspan="3" >Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for patient in patients %}
-                    <tr class="text-center">
-                        <td class="border p-2">{{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }}</td>
-                        <td class="border p-2">{{ patient.phone }}</td>
-                        <td class="border p-2">{{ patient.dob|calculate_age }}</td>
+                    <tr>
+                        <td >{{ patient.first_name }} {{ patient.middle_name }} {{ patient.last_name }}</td>
+                        <td >{{ patient.phone }}</td>
+                        <td >{{ patient.dob|calculate_age }}</td>
                         <td>{{patient.address}}</td>
-                        <td class="border p-2">{{ patient.organization.name|default:"-" }}</td>
-                        <td class="border p-2">
-                            <a href="{% url 'edit_patient' patient.id %}" class="text-blue-500">Edit</a> | 
-                            <a href="{% url 'add_visit' patient.id %}" class="text-green-500">Add to Visit</a> | 
-                            <a href="{% url 'view_patient' patient.id %}" class="text-gray-700">View Info</a>
+                        <td >{{ patient.organization.name|default:"-" }}</td>
+                        <td >
+                            <a class="badge bg-warning" href="{% url 'edit_patient' patient.id %}">Edit</a> </td> 
+                            <td> <a class="badge bg-success" href="{% url 'add_visit' patient.id %}">Check in</a> </td> 
+                           <td> <a class="badge bg-info" href="{% url 'view_patient' patient.id %}">View Info</a>
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
-        {% else %}
-            <p class="text-gray-500 mt-3">No recent patients found.</p>
-        {% endif %}
+        </div>
     </div>
 </div>
+{% endif %}
 {% endblock %}

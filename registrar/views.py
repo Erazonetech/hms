@@ -1,10 +1,11 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
-from .models import Patient
+from .models import Patient, Zone, Woreda
 from finance.models import Organization, Service, Payment
 from .forms import PatientForm, AddressForm
 from hospital_app.models import Visit, TriageRecord
 from django.contrib import messages
+from django.http import JsonResponse
 
 @login_required
 def receptionist_dashboard(request):
@@ -16,13 +17,13 @@ def receptionist_dashboard(request):
     if search_query:
         patients = patients.filter(
             first_name__icontains=search_query
-        ) | patients.filter(last_name__icontains=search_query) | patients.filter(phone__icontains=search_query)
+        ) | patients.filter(last_name__icontains=search_query) | patients.filter(middle_name__icontains=search_query) | patients.filter(phone__icontains=search_query)
 
     if org_filter:
         patients = patients.filter(organization__id=org_filter)
 
     organizations = Organization.objects.all()
-    patients = patients.order_by('-id')[:5]
+    patients = patients.order_by('-record_no')[:5]
     return render(request, 'receptionist.html', {
         'patients': patients,
         'organizations': organizations,
@@ -41,10 +42,16 @@ def add_patient(request):
             patient = patient_form.save(commit=False)
             patient.address = address
             patient.save()
-            messages.success(request, "Patient registered successfully!")
+            # Step 2: Create Payment for Registration
+            visit = Visit.objects.create(patient=patient)
+            registration_service, _ = Service.objects.get_or_create(name="Registration", defaults={"price": 50})
+            Payment.objects.create(visitor=visit, service=registration_service, amount=registration_service.price, status="PENDING")
+            messages.success(request, "Patient registered successfully, pending for payment!")
             return redirect('receptionist_dashboard')
 
     else:
+        # make the adress_form fields zone and woreda to have none objects in the 
+        
         patient_form = PatientForm()
         address_form = AddressForm()
 
@@ -91,9 +98,24 @@ def add_visit(request, pk):
     # Step 1: Create Visit object
     visit = Visit.objects.create(patient=patient)
     
-    # Step 2: Create Payment for Registration
-    registration_service, _ = Service.objects.get_or_create(name="Registration", defaults={"price": 50})
-    Payment.objects.create(visitor=visit, service=registration_service, amount=registration_service.price, status="PENDING")
+    # Step 2: Create Payment for doctor visit if he is not new patient.
+    visit_service, _ = Service.objects.get_or_create(name="Doctor Visit", defaults={"price": 50})
+    Payment.objects.create(visitor=visit, service=visit_service, amount=visit_service.price, status="PENDING")
 
     messages.success(request, f"Patient {patient.first_name} added to visit. Payment pending.")
     return redirect('receptionist_dashboard')
+
+@login_required
+def get_zones(request):
+    region = request.GET.get('region')
+    print(region)
+    zones = Zone.objects.filter(region=region).all()
+    print(zones)
+    return JsonResponse(list(zones.values('id', 'name')), safe=False)
+
+# AJAX view to fetch woredas based on selected zone
+@login_required
+def get_woredas(request):
+    zone_id = request.GET.get('zone_id')
+    woredas = Woreda.objects.filter(zone_id=zone_id).all()
+    return JsonResponse(list(woredas.values('id', 'name')), safe=False)
