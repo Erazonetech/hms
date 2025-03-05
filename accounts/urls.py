@@ -1,7 +1,4 @@
-from django.urls import path
 from . import views
-from django.contrib.auth import views as auth_views
-# urls.py
 from django.urls import path
 
 
@@ -10,7 +7,7 @@ urlpatterns = [
     path('notifications/', views.notifications, name='notifications'),
     path('', views.dashboard, name='dashboard'),
     path('change_language/', views.change_language, name='change_language'),
-    path('login/', auth_views.LoginView.as_view(template_name='login_page.html'), name='login'),
+    path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
 ]
 

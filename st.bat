@@ -1,1 +1,1 @@
-pipenv run py manage.py runserver 10.112.134.2:8001
+pipenv run py manage.py runserver

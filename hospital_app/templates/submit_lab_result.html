@@ -20,33 +20,36 @@
 {% endblock %}
 
 {% block dashboard_content %}
+<div class="container mt-4">
+<div >
     <form method="POST">
-        {% csrf_token %}
-        <div class="mb-5">
-            <div class="row g-3">
-        {% for test in lab_request.tests.all %}
-            <div class="col-md-4">
-                <h6>{{ test.name }} Results</h6>
-                
-                {% for param in test.parameters.all %}
-                    <div class="form-group">
-                        <label>{{ param.name }} 
-                            {% if param.unit %} ({{ param.unit }}) {% endif %}
-                        </label>
-                        
-                        <input type="text" 
-                               name="test_{{ test.id }}_param_{{ param.id }}" 
-                               placeholder="Enter value">
+    {% csrf_token %}
+    <div class="mb-5">
+        <div class="row g-3">
+            {% if lab_request.tests.all %}
+                {% for test in lab_request.tests.all %}
+                    <div class="col-md-4">
+                        {% if test.parameters.all %}
+                            {% for param in test.parameters.all %}
+                                <div class="form-group">
+                                    <label>{{ param.name }}</label>
+                                    <input type="text" class="form-control" name="test_{{ test.id }}_param_{{ param.id }}" placeholder="Enter value">
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p>No parameters found for this test.</p>
+                        {% endif %}
                     </div>
                 {% endfor %}
-            </div>
-        {% endfor %}
-        
-       
-            </div>
-            <hr>
-            <button type="submit" class="btn btn-info">Submit Results</button>
+            {% else %}
+                <p>No tests available.</p>
+            {% endif %}
+
         </div>
-        
-    </form>
+        <hr>
+        <button type="submit" class="btn btn-info">Submit Results</button>
+    </div>
+</form>
+</div>
+</div>
 {% endblock %}

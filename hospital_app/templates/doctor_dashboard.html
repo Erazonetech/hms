@@ -17,15 +17,45 @@
             Notifications
         </a>
     </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#">
-            Logout
-        </a>
-    </li>
 {% endblock %}
 
 {% block dashboard_content %}
 <div class="row">
+    <div class="row mt-4">
+        <div class="col-12">
+        {% if my_visits %}
+        <h4>Patients waiting for you</h4>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Patient ID</th>
+                            <th>Full Name</th>
+                            <th>Urgency</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for visit in my_visits %}
+                        <tr>
+                            <td>{{ visit.patient.record_no}}</td>
+                            <td>{{ visit.patient.first_name }} {{ visit.patient.middle_name }} {{ visit.patient.last_name }}</td>
+                            <td>{{ visit.get_urgency_display  }}</td>
+                            <td>{{ visit.get_status_display }}</td>
+                            <td>
+                                <a href="{% url 'doctor_detail' visit.patient.id visit.id %}" 
+                               class="btn btn-info">View Details</a>
+                            </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
     <div class="col-12">
         {% if visits %}
         <h4>Today's Appointments</h4>
@@ -49,7 +79,42 @@
                         <td>{{ visit.get_status_display }}</td>
                         <td>
                             <a href="{% url 'doctor_detail' visit.patient.id visit.id %}" 
-                           class="link">View Details</a>
+                           class="btn btn-info">View Details</a>
+                        </td>
+                    </tr>
+                    
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+
+
+    <div class="col-12">
+        {% if appointments %}
+        <h4>Today's Appointments</h4>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>MRN</th>
+                        <th>Full Name</th>
+                        <th>Urgency</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for visit in appointments %}
+                    <tr>
+                        <td>{{ visit.patient.record_no}}</td>
+                        <td>{{ visit.patient.first_name }} {{ visit.patient.middle_name }} {{ visit.patient.last_name }}</td>
+                        <td>{{ visit.get_urgency_display  }}</td>
+                        <td>{{ visit.get_status_display }}</td>
+                        <td>
+                            <a href="{% url 'doctor_detail' visit.patient.id visit.id %}" 
+                           class="btn btn-info">View Details</a>
                         </td>
                     </tr>
                     {% empty %}
@@ -60,42 +125,6 @@
                 </tbody>
             </table>
         </div>
-        {% else %}
-            <p>No upcoming visits.</p>
-        {% endif %}
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-12">
-    {% if appointments %}
-        <div class="table-responsive">
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>Patient ID</th>
-                        <th>Name</th>
-                        <th>Urgency</th>
-                        <th>Last Visit</th>
-                        <th>Diagnosis</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                   {% for appointment in appointments %}
-                        <tr>
-                            <td> {{ appointment.patient.record_no }} </td>
-                            <td>{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</td>
-                            <td>{{ appointment.date_time|date:"M d, Y H:i" }}</td>
-                            <td>Hypertension</td>
-                            <td><span class="badge bg-warning">Follow-up Needed</span></td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-            <p>No upcoming appointments.</p>
         {% endif %}
     </div>
 </div>

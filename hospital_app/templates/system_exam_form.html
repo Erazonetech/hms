@@ -1,22 +1,93 @@
-<!-- templates/visits/visit_form.html -->
-{% extends 'hospital_app/base.html' %}
-{% load tailwind_filters %}
-
-{% block content %}
-<div class="container mx-auto px-4 py-8">
-    <h1 class="text-2xl font-bold mb-6">
+{% extends "dashboard_base.html" %}
+{% block page_title %}System Examination {{ visit.patient.name }}{% endblock %}
+{% load custom_tags %}
+{% block sidebar_items %}
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            My Account
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#">
+            Appointments
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="{% url 'notifications' %}">
+            Notifications
+        </a>
+    </li>
+{% endblock %}
+{% block dashboard_content %}
+<div class="container mt-5">
+    <h1 class="h4 fw-bold mb-4">
         {% if object %}Edit System Exam{% else %}Add System Exam{% endif %}
     </h1>
     
-    <form method="post" class="bg-white p-6 rounded-lg shadow-md">
+    <form method="post" class="bg-white p-4 rounded shadow-sm">
         {% csrf_token %}
-        {{ form|crispy }}
         
-        <div class="mt-6">
-            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
-                {% if object %}Update{% else %}Create{% endif %} Visit
+        <div class="mb-3">
+            <label for="id_heent" class="form-label">HEENT</label>
+            <input type="text" name="heent" id="id_heent" class="form-control" value="{{ form.heent.value|default:'' }}">
+            {% for error in form.heent.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <div class="mb-3">
+            <label for="id_lungs" class="form-label">Lungs</label>
+            <input type="text" name="lungs" id="id_lungs" class="form-control" value="{{ form.lungs.value|default:'' }}">
+            {% for error in form.lungs.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <div class="mb-3">
+            <label for="id_cardiovascular" class="form-label">Cardiovascular</label>
+            <input type="text" name="cardiovascular" id="id_cardiovascular" class="form-control" value="{{ form.cardiovascular.value|default:'' }}">
+            {% for error in form.cardiovascular.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <div class="mb-3">
+            <label for="id_gastrointestinal" class="form-label">Gastrointestinal</label>
+            <input type="text" name="gastrointestinal" id="id_gastrointestinal" class="form-control" value="{{ form.gastrointestinal.value|default:'' }}">
+            {% for error in form.gastrointestinal.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <div class="mb-3">
+            <label for="id_genitourinary" class="form-label">Genitourinary</label>
+            <input type="text" name="genitourinary" id="id_genitourinary" class="form-control" value="{{ form.genitourinary.value|default:'' }}">
+            {% for error in form.genitourinary.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <div class="mb-3">
+            <label for="id_musculoskeletal" class="form-label">Musculoskeletal</label>
+            <input type="text" name="musculoskeletal" id="id_musculoskeletal" class="form-control" value="{{ form.musculoskeletal.value|default:'' }}">
+            {% for error in form.musculoskeletal.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <div class="mb-3">
+            <label for="id_neurological" class="form-label">Neurological</label>
+            <input type="text" name="neurological" id="id_neurological" class="form-control" value="{{ form.neurological.value|default:'' }}">
+            {% for error in form.neurological.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+        
+        <div class="mt-3">
+            <button type="submit" class="btn btn-primary">
+                {% if object %}Update{% else %}Create{% endif %} System
             </button>
-            <a href="{% url 'doctor_dashboard' %}" class="ml-4 text-gray-600 hover:text-gray-800">
+            <a href="{% url 'doctor_dashboard' %}" class="btn btn-secondary ms-2">
                 Cancel
             </a>
         </div>

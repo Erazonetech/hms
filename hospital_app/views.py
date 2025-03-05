@@ -1,15 +1,16 @@
+from django.http import JsonResponse
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from hospital_app.models import LabResult, LabResultItem, LabTestRequest, LabTestResult, SystemExamination, TriageRecord, Visit, Prescription, PrescriptionItem, Drug
+from accounts.models import Staff
+from hospital_app.models import LabResult, LabResultItem, LabTestRequest, SystemExamination, TriageRecord, Visit, Prescription, PrescriptionItem, Drug
 from .helper import calculate_bmi
-from .forms import SystemExamForm, TriageForm, VisitForm, LabTestRequestForm
+from .forms import AddAppointmentForm, SystemExamForm, TriageForm, VisitForm, LabTestRequestForm
 from django.contrib import messages
 from registrar.models import Patient
 from django.utils.timezone import now
 from datetime import timedelta
-from django.db.models import Sum
-from finance.models import Organization, Service, Payment
+from finance.models import Service, Payment
 
 @login_required
 def doctor_dashboard(request):
@@ -24,9 +25,15 @@ def doctor_dashboard(request):
     visits = Visit.objects.filter(
         is_active = True, 
         status = 'ward_transfer', 
-        assigned_ward=request.user.department
+        assigned_ward=request.user.department,
     ).order_by('-visit_date')
-    return render(request, 'doctor_dashboard.html', {'visits': visits, 'appointments': appointments })
+    visits = visits.exclude(attending_physician=request.user)
+    my_visits = Visit.objects.filter(
+        is_active = True,
+        status='ward_transfer',
+        attending_physician=request.user
+    ).order_by('-visit_date')
+    return render(request, 'doctor_dashboard.html', {'my_visits': my_visits, 'visits': visits, 'appointments': appointments })
 
 
 @login_required
@@ -37,19 +44,20 @@ def doctor_detail(request, patient_id, visit_id):
     visits = Visit.objects.filter(patient=patient, is_active=False).order_by("-visit_date")
     lab_results = LabResult.objects.filter(lab_request__visit=visit).order_by("-reviewed_at")
 
-    vitals = TriageRecord.objects.filter(visit=visit).order_by("-created_at")
+    vitals = TriageRecord.objects.filter(visit=visit).order_by("-created_at").first()
     form = VisitForm(instance=visit)
     if request.method == 'POST':
         if form.is_valid():
             form.save()
             messages.success(request, "Diagnosis details Updated.")
+        
 
     return render(request, "doctor_detail_view.html", {
         "patient": patient,
         "visits": visits,
         'visit_id': visit.id,
         "lab_results": lab_results,
-        "vitals": vitals,
+        "triage_info": vitals,
         'form': form
     })
 
@@ -58,12 +66,24 @@ def update_visit_by_doctor(request, visit_id):
     visit = get_object_or_404(Visit, pk=visit_id)
     form = VisitForm(instance=visit)
     if request.method == 'POST':
+        form = VisitForm(request.POST, instance=visit)
         if form.is_valid():
             form.save()
             messages.success(request, "Visit details Updated.")
-            redirect('doctor_dashboard')
+            return redirect('doctor_detail', patient_id=visit.patient.id, visit_id=visit_id)
     return render(request, 'visit_form.html', {'form': form})
 
+@login_required
+def new_appointment(request, visit_id):
+    visit = get_object_or_404(Visit, pk=visit_id)
+    form = AddAppointmentForm(instance=visit)
+    if request.method == 'POST':
+        form = AddAppointmentForm(request.POST, instance=visit)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Visit details Updated.")
+            return redirect('doctor_detail', patient_id=visit.patient.id, visit_id=visit_id)
+    return render(request, 'add_appointment.html', {'form': form})
 
 @login_required
 def add_system_exam(request, visit_id):
@@ -78,7 +98,7 @@ def add_system_exam(request, visit_id):
         if form.is_valid():
             form.save()
             messages.success(request, "System Exam details Updated.")
-            redirect('doctor_dashboard')
+            redirect('doctor_detail', patient_id=visit.patient.pk, visit_id=visit.pk)
     return render(request, 'system_exam_form.html', {'form': form})
 
 @login_required
@@ -90,6 +110,8 @@ def triage_dashboard(request):
 @login_required
 def fill_triage(request, triage_id):
     triage = get_object_or_404(TriageRecord, pk=triage_id)
+    visit = Visit.objects.filter(id=triage.visit.id).first()
+
     form = TriageForm(instance=triage)
 
     if request.method == "POST":
@@ -112,10 +134,12 @@ def fill_triage(request, triage_id):
             form.save()
         
             # Success message
-            messages.success(request, "Triage details submitted. Patient is now ready for doctor.")
-            return redirect('triage')  # Redirect after success
+            messages.success(request, "Triage details submitted.")
+            if request.user.role == 'doctor':
+                return redirect('doctor_detail', patient_id=visit.patient.pk, visit_id=visit.pk)
+            return redirect('assign_to_ward', visit_id=visit.pk)  # Redirect after success
 
-    return render(request, 'fill_triage.html', {"form": form})
+    return render(request, 'fill_triage.html', {"form": form, 'visit': visit})
 
 @login_required
 def assign_to_ward(request, visit_id):
@@ -124,7 +148,8 @@ def assign_to_ward(request, visit_id):
         visit.assigned_ward = request.POST.get('ward')
         visit.urgency = request.POST.get('urgency')
         visit.status = 'ward_transfer'
-
+        attending_physician = get_object_or_404(Staff, id=request.POST.get('physician'))
+        visit.attending_physician = attending_physician
         visit.save()
 
         messages.success(request, "Patient is now ready for doctor.")
@@ -223,6 +248,7 @@ def review_lab_results(request, visit_id):
     # Get all associated test results
     lab_results = LabResult.objects.filter(lab_request=lab_request).first()
     
+    # Result item
     result_item = LabResultItem.objects.filter(lab_result=lab_results)
     processed_results = []
     for result in result_item:
@@ -230,7 +256,7 @@ def review_lab_results(request, visit_id):
             test_data = result.result_data  # Assuming this is a JSON field
             processed_results.append({
                 "test_name": result.test.name,
-                "parameters": test_data  # This is a list of dicts [{"name": "Hemoglobin", "value": "13.5", "unit": "g/dL", "normal_range": "12-16"}]
+                "parameters": test_data,  # This is a list of dicts [{"name": "Hemoglobin", "value": "13.5", "unit": "g/dL", "normal_range": "12-16"}]
             })
         except Exception as e:
             print(f"Error parsing results for {result.test.name}: {e}")
@@ -240,7 +266,6 @@ def review_lab_results(request, visit_id):
         "lab_request": lab_request,
         "processed_results": processed_results,
     }
-   
     return render(request, "review_lab_results.html", context)
 
 
@@ -298,7 +323,7 @@ def prescription_queue_list(request):
 def dispense_view(request, prescription_id):
 
     prescription = get_object_or_404(Prescription, pk=prescription_id)
-    
+
     if request.method == "POST":
         with transaction.atomic():
             for item in prescription.items.all():
@@ -338,3 +363,9 @@ def prescription_detail_view(request, prescription_id):
         'items': items,
         'total_price': total_price
     })
+
+@login_required
+def get_doctor_by_department(request):
+    department = request.GET.get('department')
+    attending_physician = Staff.objects.filter(department=department, role='doctor').all()
+    return JsonResponse(list(attending_physician.values('id', 'first_name', 'middle_name')), safe=False)

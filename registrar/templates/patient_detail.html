@@ -5,7 +5,17 @@
 {% block page_title %}Patient Details: {{ patient.name }} {% endblock %}
 
 {% block dashboard_content %}
+<nav class="bg-success text-white p-4 rounded-lg mb-4 shadow-sm">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div class="d-flex gap-3">
+            <a class="btn btn-outline-light" href="{% url 'add_visit' patient.id %}">Check in</a>
+            <a href="#" class="btn btn-outline-light">+ Appointment</a>
+        </div>
+    </div>
+</nav>
 <div class="container-fluid">
+   
+
     <!-- Main Patient Info Card -->
     <div class="row mb-4">
         <div class="col-md-12">
@@ -45,38 +55,8 @@
     </div>
 
     <!-- Two Column Layout -->
-    <div class="row">
-        <!-- Vital Information Card -->
-        <div class="col-md-6 mb-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-info text-white">
-                    <h4 class="card-title mb-0">Vital Signs</h4>
-                </div>
-                <div class="card-body">
-                    {% if triage_info %}
-                    <div class="row">
-                        <div class="col-6">
-                            <p class="mb-1"><strong>Weight:</strong> {{ triage_info.weight }} kg</p>
-                            <p class="mb-1"><strong>Height:</strong> {{ triage_info.height }} cm</p>
-                        </div>
-                        <div class="col-6">
-                            <p class="mb-1"><strong>BP:</strong> {{ triage_info.blood_pressure }}</p>
-                            <p class="mb-1"><strong>Temp:</strong> {{ triage_info.temperature }} °C</p>
-                        </div>
-                    </div>
-                    <hr>
-                    <p class="mb-0"><strong>Notes:</strong> {{ triage_info.notes|default:"No additional notes" }}</p>
-                    {% else %}
-                    <div class="alert alert-warning mb-0">
-                        No vital signs recorded yet
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
+    <div class="row">        
         <!-- Appointments Card -->
-        <div class="col-md-6 mb-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-success text-white">
                     <h4 class="card-title mb-0">Upcoming Appointments</h4>
@@ -105,49 +85,5 @@
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- Medical History Card -->
-    <div class="row">
-        <div class="col-md-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-warning">
-                    <h4 class="card-title mb-0">Medical History</h4>
-                </div>
-                <div class="card-body">
-                    {% if appointments %}
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Provider</th>
-                                    <th>Diagnosis</th>
-                                    <th>Tests</th>
-                                    <th>Treatment</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for appointment in appointments %}
-                                <tr>
-                                    <td>{{ appointment.date_time|date:"M d, Y" }}</td>
-                                    <td>Dr. {{ appointment.doctor.last_name }}</td>
-                                    <td>{{ appointment.diagnosis|default:"-" }}</td>
-                                    <td>{{ appointment.tests_ordered|default:"-" }}</td>
-                                    <td>{{ appointment.treatment|truncatechars:30|default:"-" }}</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    {% else %}
-                    <div class="alert alert-info mb-0">
-                        No medical history recorded
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </div>
 </div>
 {% endblock %}

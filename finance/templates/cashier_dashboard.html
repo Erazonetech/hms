@@ -46,7 +46,7 @@
                         <td>
                             <form method="POST" action="{% url 'process_payment' payment.id %}">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-info">Complete Payment</button>
+                                <button type="submit" class="btn-info">Complete Payment</button>
                             </form>
                         </td>
                     </tr>

@@ -1,0 +1,61 @@
+{% extends "dashboard_base.html" %}
+{% block page_title %}Add Appointment{% endblock %}
+
+{% block sidebar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="#">
+        My Account
+    </a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="#">
+        Appointments
+    </a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{% url 'notifications' %}">
+        Notifications
+    </a>
+</li>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="container mt-4">
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+        <div class="row">
+        <!-- next_appointment_date Dropdown -->
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">next_appointment_date</label>
+                    {{ form.next_appointment_date }}
+                    {% if form.next_appointment_date.errors %}
+                    <div class="invalid-feedback d-block">
+                    {{ form.next_appointment_date.errors.as_text }}
+                    </div>
+                    {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Remark</label>
+                    {{ form.physician_signature }}
+                    {% if form.physician_signature.errors %}
+                    <div class="invalid-feedback d-block">
+                    {{ form.physician_signature.errors.as_text }}
+                    </div>
+                    {% endif %}
+            </div>
+        </div>   
+        </div>
+        <div>
+        <hr>
+        <!-- Submit Button -->
+        <button type="submit" class="btn btn-success">
+            Submit
+        </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -9,38 +9,26 @@
             New Registrations
         </a>
     </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#">
-            Appointments
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#">
-            Billing
-        </a>
-    </li>
 {% endblock %}
 
 {% block dashboard_content %}
 
-<!-- Action Panel (Navbar) -->
-    <nav class="bg-success text-white p-4 rounded-lg mb-4 shadow-sm">
-        <div class="container d-flex justify-content-between align-items-center">
-            <div class="d-flex gap-3">
-                <a href="" class="btn btn-outline-light">Search</a>
-                <a href="{% url 'add_patient' %}" class="btn btn-outline-light">+New</a>
-                <a href="#" class="btn btn-outline-light">+ Appointment</a>
-            </div>
+<!-- Action Panel and Search Form in a Single Row -->
+<nav class="bg-success text-white p-4 rounded-lg mb-4 shadow-sm">
+    <div class="container d-flex justify-content-between align-items-center">
+        <!-- Action Panel (Buttons) -->
+        <div class="d-flex gap-3">
+            <a href="{% url 'add_patient' %}" class="btn btn-outline-light">+New</a>
+            <a href="#" class="btn btn-outline-light">+ Appointment</a>
         </div>
-    </nav>
 
-<h5>Today's Appointments</h5>
-<div class="row">
-    <div class="col-12">
-        <form method="GET">
-            <input type="text" name="search" placeholder="Search patient..." value="{{ search_query }}" 
-                   >
-            <select name="organization">
+        <!-- Search Form -->
+        <form method="GET" class="d-flex align-items-center gap-3">
+            <!-- Search Input -->
+            <input class="form-control me-2" type="text" name="search" placeholder="Search patient..." value="{{ search_query }}">
+
+            <!-- Organization Select -->
+            <select class="form-control me-4" name="organization">
                 <option value="">All Organizations</option>
                 {% for org in organizations %}
                     <option value="{{ org.id }}" {% if selected_org == org.id|stringformat:"s" %}selected{% endif %}>
@@ -48,11 +36,16 @@
                     </option>
                 {% endfor %}
             </select>
-            <button type="submit">Apply</button>
+
+            <!-- Submit Button -->
+            <button class="btn btn-outline-light" type="submit">Search</button>
         </form>
     </div>
-</div>
+</nav>
+
+
 {% if patients %}
+<h5>Today's Appointments</h5>
 <div class="row">
     <div class="col-12">
         <div class="table-responsive">

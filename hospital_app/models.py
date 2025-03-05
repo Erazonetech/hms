@@ -7,15 +7,15 @@ class Visit(models.Model):
     
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='visits')
     visit_date = models.DateTimeField(auto_now_add=True)
-    chief_complaint = models.TextField(blank=True)  # C/C
+    chief_complaint = models.TextField(null=True, blank=True)  # C/C
     urgency = models.CharField(max_length=20, choices=URGENCY_CHOICES, default='non_urgent')
-    history_of_present_illness = models.TextField(blank=True)  # HPI
-    physical_examination = models.TextField(blank=True)  # P/E
-    investigations = models.TextField(blank=True)  # Ix
-    management_plan = models.TextField(blank=True)  # Mx
-    clinical_diagnosis = models.TextField(blank=True)  # Clinical Dx
-    treatment_plan = models.TextField(blank=True)  # Treatment Dx
-    advice = models.TextField(blank=True)
+    history_of_present_illness = models.TextField(null=True, blank=True)  # HPI
+    physical_examination = models.TextField(null=True, blank=True)  # P/E
+    investigations = models.TextField(null=True, blank=True)  # Ix
+    management_plan = models.TextField(null=True, blank=True)  # Mx
+    clinical_diagnosis = models.TextField(null=True, blank=True)  # Clinical Dx
+    treatment_plan = models.TextField(null=True, blank=True)  # Treatment Dx
+    advice = models.TextField(null=True, blank=True)
     next_appointment_date = models.DateField(blank=True, null=True)
     attending_physician = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={'role': 'doctor'})
     physician_signature = models.CharField(max_length=100, blank=True)
@@ -55,13 +55,13 @@ class TriageRecord(models.Model):
 
     visit = models.OneToOneField(Visit, on_delete=models.CASCADE, related_name='triage_record')
     blood_pressure = models.CharField(max_length=20, blank=True)  # BP
-    pulse_rate = models.PositiveIntegerField(blank=True, null=True)  # PR
-    respiratory_rate = models.PositiveIntegerField(blank=True, null=True)  # RR
+    pulse_rate = models.CharField(max_length=15, blank=True, null=True)  # PR
+    respiratory_rate = models.CharField(max_length=10, blank=True, null=True)  # RR
     temperature = models.DecimalField(max_digits=4, decimal_places=1, blank=True, null=True)  # T0
-    weight = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)  # Wt
-    height = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)  # Ht
-    bmi = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)  # BMI
-    oxygen_saturation = models.DecimalField(max_digits=4, decimal_places=1, blank=True, null=True)  # pO2
+    weight = models.DecimalField(max_digits=5, decimal_places=1, blank=True, null=True)  # Wt
+    height = models.DecimalField(max_digits=5, decimal_places=1, blank=True, null=True)  # Ht
+    bmi = models.DecimalField(max_digits=5, decimal_places=1, blank=True, null=True)  # BMI
+    oxygen_saturation = models.CharField(max_length=4, blank=True, null=True)  # pO2
     status = models.CharField(max_length=20, choices=STATUS_CHOICE, default='pending')
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={'role': 'nurse'})
     created_at = models.DateTimeField(auto_now_add=True)

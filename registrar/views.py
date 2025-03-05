@@ -43,11 +43,8 @@ def add_patient(request):
             patient.address = address
             patient.save()
             # Step 2: Create Payment for Registration
-            visit = Visit.objects.create(patient=patient)
-            registration_service, _ = Service.objects.get_or_create(name="Registration", defaults={"price": 50})
-            Payment.objects.create(visitor=visit, service=registration_service, amount=registration_service.price, status="PENDING")
-            messages.success(request, "Patient registered successfully, pending for payment!")
-            return redirect('receptionist_dashboard')
+            messages.success(request, "Patient registered successfully, pending for checkin!")
+            return redirect('view_patient', pk=patient.id)
 
     else:
         # make the adress_form fields zone and woreda to have none objects in the 
@@ -72,7 +69,7 @@ def edit_patient(request, pk):
             address_form.save()
             patient_form.save()
             messages.success(request, "Patient updated successfully!")
-            return redirect('receptionist_dashboard')
+            return redirect('view_patient', pk=patient.id)
 
     else:
         patient_form = PatientForm(instance=patient)
@@ -108,9 +105,7 @@ def add_visit(request, pk):
 @login_required
 def get_zones(request):
     region = request.GET.get('region')
-    print(region)
     zones = Zone.objects.filter(region=region).all()
-    print(zones)
     return JsonResponse(list(zones.values('id', 'name')), safe=False)
 
 # AJAX view to fetch woredas based on selected zone

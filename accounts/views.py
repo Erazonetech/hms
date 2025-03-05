@@ -6,8 +6,7 @@ from reportlab.pdfgen import canvas
 from django.http import HttpResponse
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
-from django import forms
-from django.contrib.auth import logout
+from django.contrib.auth import logout, authenticate, login
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import translation
 from django.urls import reverse
@@ -15,6 +14,19 @@ from django.conf import settings
 from django.utils.translation import gettext as _
 from .models import Notification, Staff
 from django.contrib.auth.decorators import login_required
+from .forms import CustomLoginForm
+
+def login_view(request):
+    if request.method == 'POST':
+        login_form = CustomLoginForm(request.POST)
+        if login_form.is_valid():
+            user = authenticate(request, username=request.POST.get('username'), password=request.POST.get('password'))
+            if user is not None:
+                 login(request, user)
+                 return redirect('dashboard')
+    else:
+        login_form = CustomLoginForm()
+    return render(request, 'login_page.html', {'form': login_form})
 
 @login_required
 def dashboard(request):
@@ -60,9 +72,9 @@ def notify_department_staff(department_name, message):
     try:
         # Fetch staff members in the given department
         if department_name == 'all':
-        	staff_members = Staff.objects.all()
+            staff_members = Staff.objects.all()
         else:
-        	staff_members = Staff.objects.filter(department=department_name)
+            staff_members = Staff.objects.filter(department=department_name)
 
         if not staff_members.exists():
             return {"status": "error", "message": f"No staff found in the department: {department_name}"}

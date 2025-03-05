@@ -1,4 +1,12 @@
 from django.db import models
+from datetime import date, timedelta
+
+def get_dob_from_age(age: int) -> date:
+    """Returns the date of birth given the age."""
+    today = date.today()
+    dob = today.replace(year=today.year - age)
+    return dob
+
 
 ethiopia_regions = [
     ("addis ababa", "Addis Ababa"),
@@ -50,8 +58,9 @@ class Patient(models.Model):
     middle_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
     dob = models.DateField()  # Date of Birth
-    gender = models.CharField(max_length=1, choices=GENDER_CHOICES)
-    phone = models.CharField(max_length=15, unique=True)
+    age = models.PositiveIntegerField()
+    gender = models.CharField(max_length=1, choices=GENDER_CHOICES, default='M')
+    phone = models.CharField(max_length=15)
     address = models.ForeignKey(Address, on_delete=models.CASCADE)
     national_id = models.CharField(max_length=20, unique=True, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -63,6 +72,8 @@ class Patient(models.Model):
         return f"{self.first_name} {self.middle_name} (MRN: {self.record_no})"
     
     def save(self, *args, **kwargs):
+        if not self.dob and self.age:
+            self.dob = get_dob_from_age(self.age)
         if not self.record_no:
             self.record_no = self.generate_unique_record_no()
         super().save(*args, **kwargs)

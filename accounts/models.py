@@ -28,9 +28,14 @@ class Staff(AbstractUser):
 
     role = models.CharField(max_length=20, choices=ROLE_CHOICES)
     department = models.CharField(max_length=20, choices=DEPARTMENT_CHOICES)
+    middle_name = models.CharField(max_length=20)
     groups = models.ManyToManyField(Group, related_name='staff_groups', blank=True)
     user_permissions = models.ManyToManyField(Permission, related_name='staff_permissions', blank=True)
 
+    @property
+    def get_ful_name(self):
+        return f'{self.first_name} {self.middle_name} {self.last_name}'
+    
     def __str__(self):
     	return f"{self.username} - {self.role} ({self.department})"
 

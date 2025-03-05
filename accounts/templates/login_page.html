@@ -10,19 +10,7 @@
                     <h2 class="card-title text-center mb-4">Login</h2>
                     
                     <!-- Display Form Errors -->
-                    {% if form.errors %}
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <strong>Error!</strong> Please correct the following:
-                            <ul class="mt-2 mb-0">
-                                {% for field, errors in form.errors.items %}
-                                    {% for error in errors %}
-                                        <li>{{ error }}</li>
-                                    {% endfor %}
-                                {% endfor %}
-                            </ul>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-                    {% endif %}
+                    
 
                     <form method="post" class="needs-validation" novalidate>
                         {% csrf_token %}
