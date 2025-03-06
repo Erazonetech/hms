@@ -1,16 +1,5 @@
-{% extends "dashboard_base.html" %}
-{% load i18n %}
-{% load custom_tags %}
-{% load static %}
+{% extends "receptionist.html" %}
 {% block page_title %}{% if patient %}Edit Patient{% else %}Register New Patient{% endif %}{% endblock %}
-
-{% block sidebar_items %}
-    <li class="nav-item">
-        <a class="nav-link" href="{% url 'add_patient' %}">
-            New Registrations
-        </a>
-    </li>
-{% endblock %}
 
 {% block dashboard_content %}
     <div class="card shadow mt-5">

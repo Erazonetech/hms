@@ -1,24 +1,7 @@
-{% extends "dashboard_base.html" %}
+{% extends "doctor_dashboard.html" %}
 {% block page_title %}Patient Details{% endblock %}
 {% load custom_tags %}
 
-{% block sidebar_items %}
-    <li class="nav-item">
-        <a class="nav-link" href="#">
-            My Account
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#">
-            Appointments
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="{% url 'notifications' %}">
-            Notifications
-        </a>
-    </li>
-{% endblock %}
 
 {% block dashboard_content %}
 
@@ -30,11 +13,17 @@
         <div class="container d-flex justify-content-between align-items-center">
             <div class="d-flex gap-3">
                 <a href="{% url 'update_visit' visit_id %}" class="btn btn-outline-light">Diagnosis</a>
-                <a href="{% url 'add_lab_request' visit_id %}" class="btn btn-outline-light">Order Lab Test</a>
+                <a href="{% url 'add_system_exam' visit_id %}" class="btn btn-outline-light">System Exam</a>
+                {% if lab_requests %}
+                <a href="{% url 'edit_lab_request' lab_requests.id %}" class="btn btn-outline-light">Edit Lab Test</a>
+                <a href="{% url 'add_lab_request' visit_id %}" class="btn btn-outline-light">+Lab Test</a>
+                {% endif %}
+                {% if lab_results %}
                 <a href="{% url 'review_lab_results' visit_id %}" class="btn btn-outline-light">Review Lab Test</a>
-                <a href="{% url 'add_system_exam' visit_id %}" class="btn btn-outline-light">Order System Exam</a>
+                {% endif %}
                 <a href="{% url 'prescribe_view' visit_id %}" class="btn btn-outline-light">+ Prescription</a>
-                <a href="{% url 'new_appointment' visit_id %}" class="btn btn-outline-light">+ Appointment</a>
+                <a href="{% url 'new_appointment' patient.id %}" class="btn btn-outline-light">+ Appointment</a>
+                <a href="{% url 'assign_to_ward' visit_id %}" class="btn btn-outline-light">Change ward</a>
             </div>
         </div>
     </nav>
@@ -43,10 +32,7 @@
 
     <!-- Patient Info Tabs -->
     <div class="bg-white p-4 rounded-lg shadow-sm">
-       
-
         <div class="tab-content" id="patientTabContent">
-
             <!-- Basic Info Tab -->
             <div class="tab-pane fade show active" id="basic-info" role="tabpanel">
                 <!-- Main Patient Info Card -->
@@ -65,8 +51,7 @@
                                             <ul class="list-unstyled">
                                                 <li><strong>Name:</strong> {{ patient.name }}</li>
                                                 <li><strong>Gender:</strong> {{ patient.gender|default:"N/A" }}</li>
-                                                <li><strong>Age:</strong> {{ patient.dob|calculate_age }}</li>
-                                                <li><strong>DOB:</strong> {{ patient.dob|date:"M d, Y" }}</li>
+                                                <li><strong>Age:</strong> {{ patient.age }}</li>
                                             </ul>
                                         </div>
                                         <div class="col-md-4">
@@ -101,7 +86,7 @@
                                     {% if triage_info %}
                                     <div class="row">
                                         <div class="col-6">
-                                            <p class="mb-1"><strong>Blood Pressure:</strong> {{ triage_info.blood_pressure }} kg</p>
+                                            <p class="mb-1"><strong>Blood Pressure:</strong> {{ triage_info.blood_pressure }}</p>
                                             <p class="mb-1"><strong>Pulse Rate:</strong> {{ triage_info.pulse_rate }} </p>
                                             <p class="mb-1"><strong>Respiratory Rate:</strong> {{ triage_info.respiratory_rate }} </p>
                                             <p class="mb-1"><strong>BMI:</strong> {{ triage_info.bmi }} </p>
@@ -110,7 +95,7 @@
                                             <p class="mb-1"><strong>Oxygen Saturation:</strong> {{ triage_info.oxygen_saturation }}%</p>
                                             <p class="mb-1"><strong>Temp:</strong> {{ triage_info.temperature }} °C</p>
                                             <p class="mb-1"><strong>Height:</strong> {{ triage_info.height }} cm</p>
-                                            <p class="mb-1"><strong>Weight:</strong> {{ triage_info.height }} KG</p>
+                                            <p class="mb-1"><strong>Weight:</strong> {{ triage_info.weight }} KG</p>
                                         </div>
                                     </div>
                                     <hr>
@@ -157,53 +142,7 @@
                     <!-- Medical History Card -->    
                 </div>
             </div>
-            
-            <div class="tab-pane fade" id="history" role="tabpanel">
-                {% if visits %}
-                <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <div class="card shadow-sm">
-                                <div class="card-header bg-warning">
-                                    <h4 class="card-title mb-0">Medical History</h4>
-                                </div>
-                                <div class="card-body">
-                                    
-                                    <div class="table-responsive">
-                                        <table class="table table-hover">
-                                            <thead class="thead-light">
-                                                <tr>
-                                                    <th>Date</th>
-                                                    <th>Provider</th>
-                                                    <th>Diagnosis</th>
-                                                    <th>Tests</th>
-                                                    <th>Treatment</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {% for appointment in visits %}
-                                                <tr>
-                                                    <td>{{ appointment.date_time|date:"M d, Y" }}</td>
-                                                    <td>Dr. {{ appointment.doctor.last_name }}</td>
-                                                    <td>{{ appointment.diagnosis|default:"-" }}</td>
-                                                    <td>{{ appointment.tests_ordered|default:"-" }}</td>
-                                                    <td>{{ appointment.treatment|truncatechars:30|default:"-" }}</td>
-                                                </tr>
-                                                {% endfor %}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                {% endif %}
-            </div>
-            
-            </div>
-
-       </div>
+        </div>
     </div>
 </div>
 {% endblock %}

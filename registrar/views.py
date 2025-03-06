@@ -1,18 +1,23 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
-from .models import Patient, Zone, Woreda
+from accounts.views import notify_department_staffs
+from .models import Appointments, Patient, Zone, Woreda
 from finance.models import Organization, Service, Payment
-from .forms import PatientForm, AddressForm
+from .forms import AppointmentForm, PatientForm, AddressForm
 from hospital_app.models import Visit, TriageRecord
 from django.contrib import messages
 from django.http import JsonResponse
+from django.utils.timezone import now
+from datetime import timedelta
 
 @login_required
 def receptionist_dashboard(request):
     search_query = request.GET.get('search', '')
     org_filter = request.GET.get('organization', '')
 
-    
+    today = now().date()
+    appointments = Appointments.objects.filter(date=today)
+
     patients = Patient.objects.all()
     if search_query:
         patients = patients.filter(
@@ -23,15 +28,64 @@ def receptionist_dashboard(request):
         patients = patients.filter(organization__id=org_filter)
 
     organizations = Organization.objects.all()
+    
     patients = patients.order_by('-record_no')[:5]
+
     return render(request, 'receptionist.html', {
         'patients': patients,
         'organizations': organizations,
         'search_query': search_query,
+        'appointments': appointments,
         'selected_org': org_filter
     })
 
+@login_required
+def list_appointment(request):
+    today = now().date()
+    appointments = Appointments.objects.filter(date=today)
+    upcomin_appointments = Appointments.objects.filter(date=(today - timedelta(days=1)))
+    if request.user.role == 'doctor':
+        appointments = appointments.filter(appointed_by=request.user)
+        upcomin_appointments = upcomin_appointments.filter(appointed_by=request.user)
+    return render(
+        request, 
+        'appointment_list.html',
+        {
+            'appointments': appointments,
+            'upcomin_appointments': upcomin_appointments
+        }
+    )
 
+@login_required
+def add_appointment(request, pk):
+    if not request.user.role == 'doctor':
+        messages.error(request, 'You are not allowed to add appointment.')
+        return redirect('dashboard')
+    today = now().date()
+    patient = get_object_or_404(Patient, pk=pk)
+    appointment, _ = Appointments.objects.get_or_create(date=today, patient=patient, appointed_by=request.user, )
+    form = AppointmentForm(instance=appointment)
+    if request.method == 'POST':
+        form = AppointmentForm(request.POST, instance=appointment)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Visit details Updated.")
+            if request.user.role == 'doctor':
+                visit = Visit.objects.filter(
+                    is_active = True,
+                    attending_physician=request.user,
+                    patient=patient,
+                ).first()
+                if not visit:
+                    return redirect('doctor_dashboard')    
+                return redirect('doctor_detail', patient_id=patient.id, visit_id=visit.id)
+            return redirect('view_patient', pk=patient.id)
+    return render(request, 'add_appointment.html', {'form': form})
+
+
+
+
+@login_required
 def add_patient(request):
     if request.method == 'POST':
         patient_form = PatientForm(request.POST)
@@ -57,6 +111,9 @@ def add_patient(request):
         'address_form': address_form
     })
 
+
+
+@login_required
 def edit_patient(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     address = patient.address
@@ -85,7 +142,20 @@ def edit_patient(request, pk):
 def view_patient(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     triage_info = TriageRecord.objects.filter(visit__patient=patient).order_by('-created_at').first()
-    return render(request, 'patient_detail.html', {'patient': patient, 'triage_info': triage_info})
+    appointments = Appointments.objects.filter(patient=patient)
+    appointments = appointments.exclude(is_seen=True)
+    return render(request, 'patient_detail.html', {'patient': patient, 'appointments': appointments, 'triage_info': triage_info})
+
+
+@login_required
+def view_appointments(request):
+    today = now().date()
+    appointments = Appointments.objects.filter(date=today)
+    return render(
+        request, 
+        'patient_detail.html', 
+        {'appointments': appointments}
+    )
 
 
 @login_required
@@ -96,9 +166,9 @@ def add_visit(request, pk):
     visit = Visit.objects.create(patient=patient)
     
     # Step 2: Create Payment for doctor visit if he is not new patient.
-    visit_service, _ = Service.objects.get_or_create(name="Doctor Visit", defaults={"price": 50})
+    visit_service, _ = Service.objects.get_or_create(name="Card", defaults={"price": 50})
     Payment.objects.create(visitor=visit, service=visit_service, amount=visit_service.price, status="PENDING")
-
+    notify_department_staffs('finance', 'cashier', f'Patient { visit.patient.name } is ready for payment')
     messages.success(request, f"Patient {patient.first_name} added to visit. Payment pending.")
     return redirect('receptionist_dashboard')
 

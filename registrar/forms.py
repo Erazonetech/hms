@@ -1,5 +1,5 @@
 from django import forms
-from .models import Patient, Address
+from .models import Patient, Address, Appointments
 import re
 from django.core.exceptions import ValidationError
 
@@ -20,6 +20,29 @@ def validate_phone_number(value):
     # Check if the phone number matches the regex pattern
     if not re.match(phone_regex, value):
         raise ValidationError("phone number contains error")
+
+class AppointmentForm(forms.ModelForm):
+    class Meta:
+        model = Appointments
+        fields = ['reason', 'date']
+    
+        widgets = {
+            'date': forms.TextInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'reason': forms.Textarea(attrs={"class" : "form-control", 'rows': 5, 'placeholder': 'Reason'}),
+        }
+    
+    def clean_reason(self):
+        if not self.cleaned_data.get('reason'):
+            raise forms.ValidationError('Reason is required')
+        # further validation
+        return self.cleaned_data.get('reason')
+
+    def clean_date(self):
+        if not self.cleaned_data.get('date'):
+            raise forms.ValidationError('date is required')
+        # further validation
+        return self.cleaned_data.get('date')
+
 
 class AddressForm(forms.ModelForm):
     class Meta:

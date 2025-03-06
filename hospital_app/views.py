@@ -2,7 +2,8 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from accounts.models import Staff
+from accounts.models import Staff, Notification
+from accounts.views import notify_department_staffs, notify_staff
 from hospital_app.models import LabResult, LabResultItem, LabTestRequest, SystemExamination, TriageRecord, Visit, Prescription, PrescriptionItem, Drug
 from .helper import calculate_bmi
 from .forms import AddAppointmentForm, SystemExamForm, TriageForm, VisitForm, LabTestRequestForm
@@ -12,28 +13,39 @@ from django.utils.timezone import now
 from datetime import timedelta
 from finance.models import Service, Payment
 
+yesterday = now().date() - timedelta(days=1)
+
 @login_required
 def doctor_dashboard(request):
     # add vital sign data suggesions
-    yesterday = now().date() - timedelta(days=1)
     today = now().date()
+    lab_request = LabTestRequest.objects.filter(
+        requested_by=request.user,
+    )
+    lab_request = lab_request.exclude(status='completed')
     appointments = Visit.objects.filter(
-        is_active = True, 
+        is_active = False, 
         next_appointment_date=today, 
         assigned_ward=request.user.department
     )
     visits = Visit.objects.filter(
         is_active = True, 
-        status = 'ward_transfer', 
         assigned_ward=request.user.department,
     ).order_by('-visit_date')
+    visits = visits.exclude(status='completed')
+
     visits = visits.exclude(attending_physician=request.user)
     my_visits = Visit.objects.filter(
         is_active = True,
-        status='ward_transfer',
         attending_physician=request.user
     ).order_by('-visit_date')
-    return render(request, 'doctor_dashboard.html', {'my_visits': my_visits, 'visits': visits, 'appointments': appointments })
+    my_visits = my_visits.exclude(status='completed')
+    return render(request, 'doctor_dashboard.html', {
+        'my_visits': my_visits, 
+        'visits': visits, 
+        'appointments': appointments,
+        'lab_requests': lab_request,
+    })
 
 
 @login_required
@@ -41,22 +53,28 @@ def doctor_detail(request, patient_id, visit_id):
     #filter with date to confirm accuracy
     patient = get_object_or_404(Patient, id=patient_id)
     visit = get_object_or_404(Visit, id=visit_id)
+    visit.status = 'seen'
+    visit.save()
+    
     visits = Visit.objects.filter(patient=patient, is_active=False).order_by("-visit_date")
+    
     lab_results = LabResult.objects.filter(lab_request__visit=visit).order_by("-reviewed_at")
-
+    lab_requests = LabTestRequest.objects.get(visit=visit)
+    
     vitals = TriageRecord.objects.filter(visit=visit).order_by("-created_at").first()
     form = VisitForm(instance=visit)
+
     if request.method == 'POST':
         if form.is_valid():
             form.save()
             messages.success(request, "Diagnosis details Updated.")
         
-
     return render(request, "doctor_detail_view.html", {
         "patient": patient,
         "visits": visits,
         'visit_id': visit.id,
         "lab_results": lab_results,
+        'lab_requests': lab_requests,
         "triage_info": vitals,
         'form': form
     })
@@ -88,17 +106,16 @@ def new_appointment(request, visit_id):
 @login_required
 def add_system_exam(request, visit_id):
     visit = get_object_or_404(Visit, pk=visit_id)
-    system_exam = SystemExamination.objects.filter(visit__id=visit_id).first()
-    if system_exam:
-        form = SystemExamForm(instance=system_exam)
-    else:
-        system_exam = SystemExamination.objects.create(visit=visit)
-        form = SystemExamForm(instance=system_exam)
+    system_exam = get_object_or_404(SystemExamination, visit__id=visit_id)
+    
     if request.method == 'POST':
+        form = SystemExamForm(request.POST, instance=system_exam)
         if form.is_valid():
             form.save()
             messages.success(request, "System Exam details Updated.")
-            redirect('doctor_detail', patient_id=visit.patient.pk, visit_id=visit.pk)
+            return redirect('doctor_detail', patient_id=visit.patient.pk, visit_id=visit.pk)
+    else:
+        form = SystemExamForm(instance=system_exam)
     return render(request, 'system_exam_form.html', {'form': form})
 
 @login_required
@@ -151,8 +168,11 @@ def assign_to_ward(request, visit_id):
         attending_physician = get_object_or_404(Staff, id=request.POST.get('physician'))
         visit.attending_physician = attending_physician
         visit.save()
-
-        messages.success(request, "Patient is now ready for doctor.")
+        if request.user.role == 'doctor':
+            messages.success(request, "Patient info updated.")
+            return redirect('doctor_detail', patient_id=visit.patient.pk, visit_id=visit.pk)
+        notify_staff(attending_physician, f'Patient { visit.patient.name } is waiting for visit!')
+        messages.success(request, f"Patient is now ready for doctor {attending_physician.get_ful_name}.")
         return redirect('triage')
 
     return render(request, 'assign_to_ward.html', {"visit": visit})
@@ -177,8 +197,8 @@ def add_lab_test_request(request, visit_id):
             lab_service, _ = Service.objects.get_or_create(name="Lab Test", defaults={"price": lab_test_request.total_price})
             Payment.objects.create(visitor=visit, service=lab_service, amount=lab_service.price, status="PENDING")
             messages.success(request, "Lab tests have been requested successfully!")
-            return redirect('doctor_dashboard')  # Redirect to a success page or another view
-
+            notify_department_staffs('finance', 'cashier', f"patinet {visit.patient.name} is ready for payment for the Lab Test")
+            return redirect('doctor_detail', patient_id=visit.patient.pk, visit_id=visit.pk)  # Redirect to a success page or another view
         else:
             
             # Optionally, show the errors in the form by adding them to the response context
@@ -187,7 +207,18 @@ def add_lab_test_request(request, visit_id):
         form = LabTestRequestForm(initial={'visit': visit})
     return render(request, 'add_lab_request.html', {'form': form, 'visit': visit})
 
-
+@login_required
+def edit_lab_test_request(request, pk):
+    test = get_object_or_404(LabTestRequest, pk=pk)
+    if request.method == 'POST':
+        form = LabTestRequestForm(request.POST, instance=test)
+        if form.is_valid():
+            form.save()
+            return redirect('doctor_detail', patient_id=test.visit.patient.pk, visit_id=test.visit.pk) 
+    else:
+        form = LabTestRequestForm(instance=test)
+    
+    return render(request, 'add_lab_request.html', {'form': form})
 
 @login_required
 def submit_lab_results(request, test_id):
@@ -225,6 +256,7 @@ def submit_lab_results(request, test_id):
         lab_request.save()
 
         messages.success(request, "Lab results submitted successfully.")
+        notify_staff(lab_request.visit.attending_physician, f'Patient { lab_request.visit.patient.name }\'s lab result is ready')
         return redirect("lab_dashboard")
 
     return render(request, "submit_lab_result.html", {"lab_request": lab_request})
@@ -304,10 +336,12 @@ def prescribe_view(request, visit_id):
                 except (Drug.DoesNotExist, ValueError, IndexError):
                     messages.error(request, "Invalid data provided for prescription.")
                     return redirect('prescribe_view', visit_id=visit_id)
+                
             prescription_service, _ = Service.objects.get_or_create(name="Prescription", defaults={"price": prescription.total_cost})
             Payment.objects.create(visitor=visit, service=prescription_service, amount=prescription_service.price, status="PENDING")
+            notify_department_staffs('finance', 'cashier', f"patinet {visit.patient.name} is ready for payment for the Medications")
             messages.success(request, "Prescription ordered successfully, Payment is now ready.")
-            return redirect('doctor_dashboard')
+            return redirect('doctor_detail', patient_id=visit.patient.pk, visit_id=visit.pk)
 
     drugs = Drug.objects.all()
     return render(request, 'prescribe_form.html', {'visit': visit, 'drugs': drugs})
@@ -321,9 +355,7 @@ def prescription_queue_list(request):
 
 @login_required
 def dispense_view(request, prescription_id):
-
     prescription = get_object_or_404(Prescription, pk=prescription_id)
-
     if request.method == "POST":
         with transaction.atomic():
             for item in prescription.items.all():
@@ -337,6 +369,10 @@ def dispense_view(request, prescription_id):
             prescription.is_dispensed = True
             prescription.save()
             messages.success(request, "Prescription dispensed successfully.")
+            visit = get_object_or_404(Visit, pk=prescription.visit.id)
+            visit.status = 'completed'
+            visit.is_active = False
+            visit.save()
             return redirect('prescription_queue_list')
 
     return render(request, 'dispense_confirm.html', {'prescription': prescription})

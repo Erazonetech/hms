@@ -1,6 +1,8 @@
 from django.db import models
 from datetime import date, timedelta
 
+from hospital_management import settings
+
 def get_dob_from_age(age: int) -> date:
     """Returns the date of birth given the age."""
     today = date.today()
@@ -65,6 +67,7 @@ class Patient(models.Model):
     national_id = models.CharField(max_length=20, unique=True, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
     def name(self):
         return f"{self.first_name} {self.middle_name}  {self.last_name}"
 
@@ -88,3 +91,13 @@ class Patient(models.Model):
             next_number = 0  # Start from 00000000
 
         return f"{next_number:08d}"
+
+class Appointments(models.Model):
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
+    date = models.DateField(null=True, blank=True)
+    reason = models.TextField(null=True, blank=True)
+    appointed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    is_seen = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.patient.name} on {self.date}"

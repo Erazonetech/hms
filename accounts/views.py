@@ -3,7 +3,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib import messages
 from django.db.models import Sum
 from reportlab.pdfgen import canvas
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 from django.contrib.auth import logout, authenticate, login
@@ -58,7 +58,16 @@ def logout_view(request):
 @login_required
 def notifications(request):
     notifications = Notification.objects.filter(recipient=request.user).order_by('-created_at')
-    return render(request, 'hospital_app/notifications.html', {'notifications': notifications})
+    notified = notifications
+    for notif in notified:
+         notif.is_read = True
+         notif.save()
+    return render(request, 'notifications.html', {'notifications': notifications})
+
+@login_required
+def notifications_count(request):
+    notifications = Notification.objects.filter(recipient=request.user, is_read=False).order_by('-created_at')
+    return JsonResponse({'count' : len(notifications)}, safe=False)
 
 
 def notify_department_staff(department_name, message):
@@ -110,3 +119,34 @@ def send_notification(user, message):
             "message": message,
         },
     )
+
+def notify_staff(user, message):
+     try:
+        if user:
+            notification = Notification.objects.create(
+                 recipient=user,
+                 message=message,
+            )
+            notification.save()
+     except Exception as e:
+          print(str(e))
+
+
+def notify_department_staffs(department_name, role, message):
+    try:
+        # Fetch staff members in the given department
+        if department_name == 'all':
+            staff_members = Staff.objects.all()
+        elif department_name and role:
+            staff_members = Staff.objects.filter(department=department_name, role=role)
+        elif department_name and not role:
+             staff_members = Staff.objects.filter(department_name=department_name)
+        elif not department_name and role:
+             staff_members = Staff.objects.filter(role=role)
+        else:
+            return
+        for staff in staff_members:
+            # Assuming Staff model has a ForeignKey to User
+            notify_staff(staff, message)
+    except Exception as e:
+         print(str(e))

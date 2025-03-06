@@ -29,6 +29,7 @@ class Visit(models.Model):
             ('seen', 'Seen'),
             ('sent_to_lab', 'Sent to Lab'),
             ('sys_exam', 'System Examination'),
+            ('prescribed', 'Prescribed'),
             ('completed', 'Completed'),
         ],
         default='pending_payment'
@@ -48,7 +49,6 @@ class Visit(models.Model):
         return cls.objects.filter(patient=patient, is_active=True).first()
     def __str__(self):
         return f"Visit on {self.visit_date} by {self.patient}"
-
 
 class TriageRecord(models.Model):
     STATUS_CHOICE = (('pending', 'Pending'), ('completed', 'Completed'))

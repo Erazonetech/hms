@@ -40,6 +40,16 @@ class SystemExamForm(forms.ModelForm):
         fields = ['heent', 'lungs', 'cardiovascular', 'gastrointestinal',
                   'genitourinary', 'musculoskeletal', 'neurological']
         
+        widgets = {
+            'heent': forms.Textarea(attrs={"class" : "form-control", 'rows': 2, 'placeholder': 'heent'}),
+            'lungs': forms.Textarea(attrs={"class" : "form-control", 'rows': 2, 'placeholder': 'lungs'}),
+            'cardiovascular': forms.Textarea(attrs={"class" : "form-control", 'rows': 2, 'placeholder': ''}), 
+            'gastrointestinal': forms.Textarea(attrs={"class" : "form-control", 'rows': 2, 'placeholder': ''}),
+            'genitourinary': forms.Textarea(attrs={"class" : "form-control", 'rows': 2, 'placeholder': ''}), 
+            'musculoskeletal': forms.Textarea(attrs={"class" : "form-control", 'rows': 2, 'placeholder': ''}), 
+            'neurological': forms.Textarea(attrs={"class" : "form-control", 'rows': 2, 'placeholder': ''}),
+        }
+        
     def clean_heent(self):
         heent = self.cleaned_data.get('heent')
         if not heent:
@@ -151,11 +161,7 @@ class VisitForm(forms.ModelForm):
             'treatment_plan': forms.Textarea(attrs={"class" : "form-control", 'rows': 3, 'placeholder': ''}),
             'advice': forms.Textarea(attrs={"class" : "form-control", 'rows': 3, 'placeholder': ''}),
         }
-    def clean_chief_complaint(self):
-        chief_complaint = self.cleaned_data.get('chief_complaint')
-        if not chief_complaint:
-            raise forms.ValidationError(' is required')
-        return chief_complaint
+
         
 class AddAppointmentForm(forms.ModelForm):
     class Meta:

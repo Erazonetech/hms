@@ -58,7 +58,8 @@
                 </a>
             </div>
         {% else %}
-            <p class="mt-4 text-danger">No lab results available yet.</p>
+            <p class="mt-4 text-warning">No lab results available yet. </p>
+            <p class="mt-4 text-info">Status: {{ lab_request.get_status_display }}</p>
         {% endif %}
          <hr>
     </div>

@@ -1,6 +1,8 @@
 from django.contrib import admin
-from .models import  Patient, Address, Zone, Woreda, Address
+from .models import  Patient, Address, Zone, Woreda, Address, Appointments
 
+
+admin.site.register(Appointments)
 admin.site.register(Zone)
 admin.site.register(Woreda)
 
