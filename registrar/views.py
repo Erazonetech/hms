@@ -12,32 +12,35 @@ from datetime import timedelta
 
 @login_required
 def receptionist_dashboard(request):
-    search_query = request.GET.get('search', '')
-    org_filter = request.GET.get('organization', '')
+    try:
+        search_query = request.GET.get('search', '')
+        org_filter = request.GET.get('organization', '')
 
-    today = now().date()
-    appointments = Appointments.objects.filter(date=today)
+        today = now().date()
+        appointments = Appointments.objects.filter(date=today)
 
-    patients = Patient.objects.all()
-    if search_query:
-        patients = patients.filter(
-            first_name__icontains=search_query
-        ) | patients.filter(last_name__icontains=search_query) | patients.filter(middle_name__icontains=search_query) | patients.filter(phone__icontains=search_query)
+        patients = Patient.objects.all()
+        if search_query:
+            patients = patients.filter(
+                first_name__icontains=search_query
+            ) | patients.filter(last_name__icontains=search_query) | patients.filter(middle_name__icontains=search_query) | patients.filter(phone__icontains=search_query)
 
-    if org_filter:
-        patients = patients.filter(organization__id=org_filter)
+        if org_filter:
+            patients = patients.filter(organization__id=org_filter)
 
-    organizations = Organization.objects.all()
-    
-    patients = patients.order_by('-record_no')[:5]
+        organizations = Organization.objects.all()
+        
+        patients = patients.order_by('-record_no')[:5]
 
-    return render(request, 'receptionist.html', {
-        'patients': patients,
-        'organizations': organizations,
-        'search_query': search_query,
-        'appointments': appointments,
-        'selected_org': org_filter
-    })
+        return render(request, 'receptionist.html', {
+            'patients': patients,
+            'organizations': organizations,
+            'search_query': search_query,
+            'appointments': appointments,
+            'selected_org': org_filter
+        })
+    except Exception as e:
+        print(str(e))
 
 @login_required
 def list_appointment(request):

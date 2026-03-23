@@ -1,5 +1,5 @@
 {% extends 'generic_base.html' %}
-{% load bootstrap5 %}
+{% load django_bootstrap5 %}
 
 {% block content %}
 <div class="container">
@@ -12,7 +12,7 @@
                     <!-- Display Form Errors -->
                     
 
-                    <form method="post" class="needs-validation" novalidate>
+                    <form method="POST" class="needs-validation" novalidate>
                         {% csrf_token %}
                         
                         <!-- Username Input -->

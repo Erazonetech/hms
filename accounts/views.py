@@ -16,39 +16,99 @@ from .models import Notification, Staff
 from django.contrib.auth.decorators import login_required
 from .forms import CustomLoginForm
 
+# def login_view(request):
+#     if request.method == 'POST':
+#         login_form = CustomLoginForm(request.POST)
+#         if login_form.is_valid():
+#             user = authenticate(request, username=request.POST.get('username'), password=request.POST.get('password'))
+#             if user is not None:
+#                  login(request, user)
+#                  return redirect('dashboard')
+#     else:
+#         login_form = CustomLoginForm()
+#     return render(request, 'login_page.html', {'form': login_form})
+
+# @login_required
+# def dashboard(request):
+#     staff = request.user
+     
+#     if not staff.is_authenticated:
+#         return redirect('login')
+     
+#     if staff.role == 'receptionist' and staff.department == 'registrar':
+#         return redirect('receptionist_dashboard')
+     
+#     elif staff.role == 'nurse' and staff.department == 'registrar':
+#         return redirect('triage')
+     
+#     elif staff.role == 'doctor':
+#         return redirect('doctor_dashboard')
+     
+#     elif staff.role == 'cashier' and staff.department == 'finance':
+#         return redirect('cashier_dashboard')
+     
+#     elif staff.role == 'lab_technician' and staff.department == 'lab':
+#         return redirect('lab_dashboard')
+     
+#     elif staff.role == 'pharmacist' and staff.department == 'pharmacy':
+#         return redirect('pharmacist_dashboard')
+        
+#     return redirect('login')
+
+
 def login_view(request):
+    """Handles user login."""
     if request.method == 'POST':
-        login_form = CustomLoginForm(request.POST)
-        if login_form.is_valid():
-            user = authenticate(request, username=request.POST.get('username'), password=request.POST.get('password'))
+        form = CustomLoginForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username']
+            password = form.cleaned_data['password']
+
+            user = authenticate(request, username=username, password=password)
             if user is not None:
-                 login(request, user)
-                 return redirect('dashboard')
+                login(request, user)
+                messages.success(request, f"Welcome, {user.get_full_name()}!")
+                return redirect('dashboard')
+            else:
+                messages.error(request, "Invalid username or password")
     else:
-        login_form = CustomLoginForm()
-    return render(request, 'login_page.html', {'form': login_form})
+        form = CustomLoginForm()
+
+    return render(request, 'login_page.html', {'form': form})
+
 
 @login_required
 def dashboard(request):
-	staff = request.user
-	if not staff:
-		return redirect('login')
-	if staff.role == 'receptionist' and staff.department == 'registrar':
-		return redirect('receptionist_dashboard')
-	elif staff.role == 'nurse' and staff.department == 'registrar':
-		return redirect('triage')
-	elif staff.role == 'doctor':
-		return redirect('doctor_dashboard')
-	elif staff.role == 'cashier' and staff.department == 'finance':
-		return redirect('cashier_dashboard')
-	elif staff.role == 'lab_technician' and staff.department == 'lab':
-		return redirect('lab_dashboard')
-	elif staff.role == 'pharmacist' and staff.department == 'pharmacy':
-		return redirect('pharmacist_dashboard')
+    """
+    Redirects the logged-in user to their role-specific dashboard.
+    """
+    staff = request.user
+
+    role_redirect_map = {
+        
+        ('receptionist', 'registrar'): 'receptionist_dashboard',
+        ('nurse', 'registrar'): 'triage',
+        ('doctor', None): 'doctor_dashboard',
+        ('cashier', 'finance'): 'cashier_dashboard',
+        ('lab_technician', 'lab'): 'lab_dashboard',
+        ('pharmacist', 'pharmacy'): 'pharmacist_dashboard',
+    }
+
+    # Determine redirect based on role and department
+    redirect_url = role_redirect_map.get((staff.role, staff.department))
+    if not redirect_url and staff.role in ['doctor']:
+        redirect_url = 'doctor_dashboard'
+
+    if redirect_url:
+        return redirect(redirect_url)
+
+    # fallback to login if role/department not mapped
+    messages.warning(request, "Your role/department is not configured for a dashboard.")
+    return redirect('login')
 
 @login_required
 def change_language(request):
-	pass
+    pass
 
 @login_required
 def logout_view(request):
@@ -109,10 +169,10 @@ def notify_department_staff(department_name, message):
         return {"status": "error", "message": str(e)}
 
 def send_notification(user, message):
-	staff = Staff.objects.filter(username=user).first()
-	notification = Notification.objects.create(recipient=staff, message=message)
-	channel_layer = get_channel_layer()
-	async_to_sync(channel_layer.group_send)(
+    staff = Staff.objects.filter(username=user).first()
+    notification = Notification.objects.create(recipient=staff, message=message)
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
         f"user_{staff.id}",
         {
             "type": "send_notification",
@@ -150,3 +210,67 @@ def notify_department_staffs(department_name, role, message):
             notify_staff(staff, message)
     except Exception as e:
          print(str(e))
+
+
+# from django.shortcuts import render, redirect
+# from django.contrib.auth import authenticate, login, logout
+# from django.contrib import messages
+# from django.contrib.auth.decorators import login_required
+# from .forms import CustomLoginForm
+
+# def login_view(request):
+#     """Handles user login."""
+#     if request.method == 'POST':
+#         form = CustomLoginForm(request.POST)
+#         if form.is_valid():
+#             username = form.cleaned_data['username']
+#             password = form.cleaned_data['password']
+
+#             user = authenticate(request, username=username, password=password)
+#             if user is not None:
+#                 login(request, user)
+#                 messages.success(request, f"Welcome, {user.get_full_name}!")
+#                 return redirect('dashboard')
+#             else:
+#                 messages.error(request, "Invalid username or password")
+#     else:
+#         form = CustomLoginForm()
+
+#     return render(request, 'login_page.html', {'form': form})
+
+
+# @login_required
+# def dashboard(request):
+#     """
+#     Redirects the logged-in user to their role-specific dashboard.
+#     """
+#     staff = request.user
+
+#     role_redirect_map = {
+#         ('receptionist', 'registrar'): 'receptionist_dashboard',
+#         ('nurse', 'registrar'): 'triage',
+#         ('doctor', None): 'doctor_dashboard',
+#         ('cashier', 'finance'): 'cashier_dashboard',
+#         ('lab_technician', 'lab'): 'lab_dashboard',
+#         ('pharmacist', 'pharmacy'): 'pharmacist_dashboard',
+#     }
+
+#     # Determine redirect based on role and department
+#     redirect_url = role_redirect_map.get((staff.role, staff.department))
+#     if not redirect_url and staff.role in ['doctor']:
+#         redirect_url = 'doctor_dashboard'
+
+#     if redirect_url:
+#         return redirect(redirect_url)
+
+#     # fallback to login if role/department not mapped
+#     messages.warning(request, "Your role/department is not configured for a dashboard.")
+#     return redirect('login')
+
+
+# @login_required
+# def logout_view(request):
+    """Logs out the user and redirects to login page."""
+    logout(request)
+    messages.info(request, "You have been logged out.")
+    return redirect('login')

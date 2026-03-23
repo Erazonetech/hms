@@ -19,6 +19,7 @@ class CustomLoginForm(forms.Form):
         if user and not user.check_password(password):
             raise forms.ValidationError("Incorrect password.")
         return password
+    
 class CustomUserCreationForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput)
 
